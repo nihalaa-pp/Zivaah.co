@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account | Zivaah</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+</head>
+<body data-page="register">
+  <div id="zivaah-header-mount"></div>
+  <main>
+    <section class="section-pad auth-section">
+      <div class="container">
+        <div class="auth-card reveal is-visible">
+          <span class="eyebrow-burgundy">JOIN ZIVAAH</span>
+          <h1>Create Your Account</h1>
+          <p class="muted">Get faster express checkout, live order tracking, and instant PDF invoices.</p>
+          <div id="auth-error" class="form-alert-error" style="display:none;"></div>
+          <form id="auth-form" class="auth-form">
+            <div class="field-group"><label>Full Name *</label><input type="text" name="full_name" required placeholder="e.g. Ananya Sharma" /></div>
+            <div class="field-group"><label>Email Address *</label><input type="email" name="email" required placeholder="ananya@example.com" /></div>
+            <div class="field-group"><label>Phone Number</label><input type="tel" name="phone" placeholder="+91 98765 43210" /></div>
+            <div class="form-grid-2">
+              <div class="field-group"><label>Password *</label><input type="password" name="password" required minlength="6" placeholder="Min 6 chars" /></div>
+              <div class="field-group"><label>Confirm Password *</label><input type="password" name="confirm_password" required minlength="6" placeholder="Repeat" /></div>
+            </div>
+            <button type="submit" class="btn-gold-shimmer btn-full">Create Zivaah Account</button>
+          </form>
+          <div class="auth-switch">Already have an account? <a href="login.html">Sign In →</a></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="zivaah-footer-mount"></div>
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>
+

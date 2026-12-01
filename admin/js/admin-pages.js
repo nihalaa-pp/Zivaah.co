@@ -1,0 +1,452 @@
+/* ==========================================================================
+   Zivaah Admin Pages Controllers (CRUD, Video/Reel Uploads, Orders)
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const A = () => window.ZivaahAdmin;
+
+  function initLogin() {
+    if (A().getToken()) { window.location.href = 'index.html'; return; }
+    document.getElementById('store-back-link').href = `${A().STORE_URL}/index.html`;
+    const form = document.getElementById('admin-login-form');
+    const err = document.getElementById('admin-login-error');
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.style.display = 'none';
+      try {
+        const res = await A().adminFetch('/api/manage/login/', {
+          method: 'POST',
+          body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        A().setToken(res.token);
+        A().setUser(res.user);
+        window.location.href = 'index.html';
+      } catch (e2) {
+        err.textContent = e2.message;
+        err.style.display = 'block';
+      }
+    });
+  }
+
+  async function initDashboard() {
+    A().renderShell('dashboard', 'Store Overview');
+    const res = await A().adminFetch('/api/manage/dashboard/');
+    const s = res.stats;
+    document.getElementById('kpi-dresses').textContent = s.dress_count;
+    document.getElementById('kpi-dresses-sub').textContent = `${s.active_dress_count} active in storefront`;
+    document.getElementById('kpi-reels').textContent = s.reel_count;
+    document.getElementById('kpi-orders').textContent = s.order_count;
+    document.getElementById('kpi-orders-sub').textContent = `${s.pending_orders} awaiting dispatch`;
+    document.getElementById('kpi-revenue').textContent = A().formatINR(s.total_revenue);
+    document.getElementById('kpi-cats-sub').textContent = `Across ${s.category_count} categories`;
+
+    document.getElementById('dash-dresses').innerHTML = res.recent_dresses.map((d) => `
+      <div class="m-mini-row">
+        <img src="${A().escapeHtml(d.primary_image)}" alt="" />
+        <div class="m-mini-info">
+          <strong>${A().escapeHtml(d.name)}</strong>
+          <span>${A().escapeHtml(d.category.name)} &bull; ${A().formatINR(d.price)} ${d.discount_percent ? `(${d.discount_percent}% OFF)` : ''}</span>
+        </div>
+        <a href="dress-form.html?id=${d.id}" class="m-chip-btn">Edit</a>
+      </div>
+    `).join('') || '<p class="muted">No dresses yet.</p>';
+
+    document.getElementById('dash-reels').innerHTML = res.recent_reels.map((r) => `
+      <div class="m-mini-row">
+        ${r.poster_url ? `<img src="${A().escapeHtml(r.poster_url)}" alt="" />` : ''}
+        <div class="m-mini-info">
+          <strong>${A().escapeHtml(r.title)}</strong>
+          <span>${r.dress ? `Linked: ${A().escapeHtml(r.dress.name)}` : 'Unlinked'} &bull; ${r.views_count} views</span>
+        </div>
+        <a href="reel-form.html?id=${r.id}" class="m-chip-btn">Edit</a>
+      </div>
+    `).join('') || '<p class="muted">No reels uploaded yet.</p>';
+
+    document.getElementById('dash-orders').innerHTML = res.recent_orders.length ? `
+      <div class="m-table-wrap"><table class="m-table">
+        <thead><tr><th>Order #</th><th>Customer</th><th>City</th><th>Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>${res.recent_orders.map((o) => `
+          <tr>
+            <td><strong>${A().escapeHtml(o.order_number)}</strong></td>
+            <td>${A().escapeHtml(o.full_name)}</td><td>${A().escapeHtml(o.city)}</td>
+            <td><strong>${A().formatINR(o.total_amount)}</strong></td>
+            <td><span class="m-status m-status-${A().escapeHtml(o.status.toLowerCase())}">${A().escapeHtml(o.status)}</span></td>
+            <td><a href="order-detail.html?id=${o.id}" class="m-chip-btn">Manage</a></td>
+          </tr>
+        `).join('')}</tbody>
+      </table></div>
+    ` : '<p class="muted">No customer orders placed yet.</p>';
+  }
+
+  async function initDresses() {
+    A().renderShell('dresses', 'Dresses & Stock Catalog');
+    const loadList = async () => {
+      const q = document.getElementById('d-search-q').value.trim();
+      const cat = document.getElementById('d-search-cat').value;
+      const qs = new URLSearchParams();
+      if (q) qs.set('q', q);
+      if (cat) qs.set('category', cat);
+      const res = await A().adminFetch(`/api/manage/dresses/?${qs.toString()}`);
+
+      const catSel = document.getElementById('d-search-cat');
+      if (catSel.options.length <= 1) {
+        res.categories.forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c.slug;
+          opt.textContent = c.name;
+          if (c.slug === cat) opt.selected = true;
+          catSel.appendChild(opt);
+        });
+      }
+
+      document.getElementById('dresses-tbody').innerHTML = res.dresses.map((d) => `
+        <tr>
+          <td><div class="m-product-cell"><img src="${A().escapeHtml(d.primary_image)}" alt="" /><div><strong>${A().escapeHtml(d.name)}</strong><span class="muted">SKU: ${A().escapeHtml(d.sku)} &bull; ${A().escapeHtml(d.fabric)}</span></div></div></td>
+          <td>${A().escapeHtml(d.category.name)}</td>
+          <td><strong>${A().formatINR(d.price)}</strong>${d.mrp > d.price ? `<div class="m-offer-sub">MRP ${A().formatINR(d.mrp)} <span class="m-off-badge">${d.discount_percent}% OFF</span></div>` : ''}</td>
+          <td><div class="m-media-badges"><span class="m-tag">Photo</span>${d.has_video ? '<span class="m-tag m-tag-gold">▶ Video</span>' : ''}</div></td>
+          <td><div class="m-media-badges">${d.is_trending ? '<span class="m-tag">Trending</span>' : ''}${d.is_new_arrival ? '<span class="m-tag">New</span>' : ''}${d.is_flash_deal ? '<span class="m-tag m-tag-burgundy">Flash Offer</span>' : ''}</div></td>
+          <td><button type="button" class="m-status-btn js-toggle-dress ${d.is_active ? 'is-on' : 'is-off'}" data-id="${d.id}">${d.is_active ? 'Live' : 'Hidden'}</button></td>
+          <td><div class="m-action-row">
+            <a href="${A().escapeHtml(A().STORE_URL)}/dress.html?slug=${A().escapeHtml(d.slug)}" target="_blank" class="m-chip-btn">View</a>
+            <a href="dress-form.html?id=${d.id}" class="m-chip-btn m-chip-gold">Edit</a>
+            <button type="button" class="m-chip-btn m-chip-danger js-del-dress" data-id="${d.id}" data-name="${A().escapeHtml(d.name)}">Delete</button>
+          </div></td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" style="text-align:center;padding:2rem;">No dresses found.</td></tr>';
+    };
+
+    await loadList();
+    document.getElementById('d-filter-form')?.addEventListener('submit', (e) => { e.preventDefault(); loadList(); });
+    document.getElementById('dresses-tbody')?.addEventListener('click', async (e) => {
+      const tb = e.target.closest('.js-toggle-dress');
+      if (tb) {
+        await A().adminFetch(`/api/manage/dresses/${tb.dataset.id}/toggle/`, { method: 'POST' });
+        loadList();
+        return;
+      }
+      const db = e.target.closest('.js-del-dress');
+      if (db && confirm(`Delete "${db.dataset.name}"?`)) {
+        const res = await A().adminFetch(`/api/manage/dresses/${db.dataset.id}/`, { method: 'DELETE' });
+        A().showAlert(res.message);
+        loadList();
+      }
+    });
+  }
+
+  async function initDressForm() {
+    const id = new URLSearchParams(window.location.search).get('id');
+    A().renderShell('dresses', id ? 'Edit Dress' : 'Add New Dress');
+    const form = document.getElementById('dress-form');
+
+    let dress = null;
+    let cats = [], cols = [];
+    if (id) {
+      const res = await A().adminFetch(`/api/manage/dresses/${id}/`);
+      dress = res.dress;
+      cats = res.categories;
+      cols = res.collections;
+      document.getElementById('m-page-title').textContent = `Edit Dress: ${dress.name}`;
+      document.getElementById('df-submit-btn').textContent = 'Save Dress Changes';
+    } else {
+      const res = await A().adminFetch('/api/manage/categories/');
+      cats = res.categories;
+      cols = res.collections;
+    }
+
+    document.getElementById('df-category').innerHTML = cats.map((c) =>
+      `<option value="${c.id}" ${dress && dress.category_id === c.id ? 'selected' : ''}>${A().escapeHtml(c.name)}</option>`
+    ).join('');
+    document.getElementById('df-collection').innerHTML = '<option value="">-- Optional --</option>' + cols.map((col) =>
+      `<option value="${col.id}" ${dress && dress.collection_id === col.id ? 'selected' : ''}>${A().escapeHtml(col.name)}</option>`
+    ).join('');
+
+    const stockMap = { XS: 6, S: 12, M: 16, L: 12, XL: 8, XXL: 4 };
+    if (dress) {
+      (dress.variants || []).forEach((v) => { stockMap[v.size] = v.stock; });
+      ['name', 'sku', 'brand_line', 'short_description', 'description', 'fabric', 'occasion', 'fit_type', 'neckline', 'care_instructions', 'color_name', 'color_hex', 'video_url'].forEach((k) => {
+        if (form.elements[k] && dress[k] !== undefined) form.elements[k].value = dress[k];
+      });
+      form.elements.price.value = Math.round(dress.price);
+      form.elements.mrp.value = Math.round(dress.mrp);
+      form.elements.is_active.checked = dress.is_active;
+      form.elements.is_trending.checked = dress.is_trending;
+      form.elements.is_new_arrival.checked = dress.is_new_arrival;
+      form.elements.is_bestseller.checked = dress.is_bestseller;
+      form.elements.is_flash_deal.checked = dress.is_flash_deal;
+
+      if (dress.primary_image) {
+        const p = document.getElementById('prev-primary');
+        p.src = dress.primary_image; p.classList.remove('is-hidden');
+        document.getElementById('inp-primary-img').required = false;
+      }
+      if (dress.secondary_image) {
+        const s = document.getElementById('prev-secondary');
+        s.src = dress.secondary_image; s.classList.remove('is-hidden');
+      }
+      if (dress.video_file_url) {
+        document.getElementById('df-existing-video').innerHTML = `
+          <video src="${A().escapeHtml(dress.video_file_url)}" controls muted playsinline style="max-height:170px;border-radius:10px;margin-top:0.5rem;"></video>
+          <label style="display:block;margin-top:0.35rem;"><input type="checkbox" name="clear_video" value="1" /> Remove uploaded video</label>
+        `;
+      }
+      if (dress.gallery_images?.length) {
+        document.getElementById('df-existing-gallery').innerHTML = dress.gallery_images.map((g) => `
+          <label class="m-gal-chip"><img src="${A().escapeHtml(g.url)}" alt="" /><span><input type="checkbox" name="delete_gallery_ids" value="${g.id}" /> Remove</span></label>
+        `).join('');
+      }
+    }
+
+    document.getElementById('df-stock-grid').innerHTML = ['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((sz) => `
+      <div class="m-stock-cell"><label>${sz}</label><input type="number" min="0" name="stock_${sz}" value="${stockMap[sz]}" /></div>
+    `).join('');
+
+    const updOffer = () => {
+      const p = parseFloat(form.elements.price.value || 0);
+      const m = parseFloat(form.elements.mrp.value || 0);
+      document.getElementById('offer-pct-text').textContent = (m > p && p > 0)
+        ? `${Math.round(((m - p) / m) * 100)}% OFF (Save ₹${Math.round(m - p)})`
+        : 'No discount badge';
+    };
+    form.elements.price.addEventListener('input', updOffer);
+    form.elements.mrp.addEventListener('input', updOffer);
+    updOffer();
+
+    form.querySelectorAll('input[type="file"][data-preview]').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        const img = document.getElementById(inp.dataset.preview);
+        if (f && img) { img.src = URL.createObjectURL(f); img.classList.remove('is-hidden'); }
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const fd = new FormData(form);
+        const path = id ? `/api/manage/dresses/${id}/` : '/api/manage/dresses/';
+        const res = await A().adminFetch(path, { method: 'POST', body: fd });
+        A().showAlert(res.message);
+        setTimeout(() => { window.location.href = 'dresses.html'; }, 700);
+      } catch (err) {
+        A().showAlert(err.message, 'error');
+      }
+    });
+  }
+
+  async function initReels() {
+    A().renderShell('reels', 'Style Reels & Video Shorts');
+    const load = async () => {
+      const res = await A().adminFetch('/api/manage/reels/');
+      const grid = document.getElementById('m-reels-grid');
+      grid.innerHTML = res.reels.map((r) => `
+        <article class="m-reel-card">
+          <div class="m-reel-preview">
+            ${r.video_src ? `<video src="${A().escapeHtml(r.video_src)}" poster="${A().escapeHtml(r.poster_url || '')}" muted loop playsinline controls preload="metadata"></video>`
+              : (r.embed_url ? `<iframe src="${A().escapeHtml(r.embed_url)}" allowfullscreen></iframe>` : `<img src="${A().escapeHtml(r.poster_url || '')}" alt="" />`)}
+            <span class="m-reel-dur">${A().escapeHtml(r.duration_label)}</span>
+            ${!r.is_active ? '<span class="m-reel-hidden-pill">Hidden</span>' : ''}
+          </div>
+          <div class="m-reel-body">
+            <h4>${A().escapeHtml(r.title)}</h4>
+            <p class="muted">${A().escapeHtml(r.caption || 'No caption')}</p>
+            <div class="m-reel-linked">${r.dress ? `Linked: <strong>${A().escapeHtml(r.dress.name)}</strong>` : '<span class="muted">No dress linked</span>'}</div>
+            <div class="m-reel-actions">
+              <a href="reel-form.html?id=${r.id}" class="m-chip-btn m-chip-gold">Edit</a>
+              <button type="button" class="m-chip-btn m-chip-danger js-del-reel" data-id="${r.id}">Delete</button>
+            </div>
+          </div>
+        </article>
+      `).join('') || '<p class="muted">No reels uploaded yet.</p>';
+    };
+    await load();
+    document.getElementById('m-reels-grid')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.js-del-reel');
+      if (btn && confirm('Delete this Reel?')) {
+        const res = await A().adminFetch(`/api/manage/reels/${btn.dataset.id}/`, { method: 'DELETE' });
+        A().showAlert(res.message);
+        load();
+      }
+    });
+  }
+
+  async function initReelForm() {
+    const id = new URLSearchParams(window.location.search).get('id');
+    A().renderShell('reels', id ? 'Edit Dress Reel' : 'Upload Dress Reel / Video Short');
+    const form = document.getElementById('reel-form');
+    let reel = null, dresses = [];
+    if (id) {
+      const res = await A().adminFetch(`/api/manage/reels/${id}/`);
+      reel = res.reel; dresses = res.dresses;
+      document.getElementById('rf-submit-btn').textContent = 'Save Reel Changes';
+    } else {
+      const res = await A().adminFetch('/api/manage/reels/');
+      dresses = res.dresses;
+    }
+
+    document.getElementById('rf-dress').innerHTML = '<option value="">-- Optional: Select Dress --</option>' +
+      dresses.map((d) => `<option value="${d.id}" ${reel && reel.dress_id === d.id ? 'selected' : ''}>${A().escapeHtml(d.name)} (${A().formatINR(d.price)})</option>`).join('');
+
+    if (reel) {
+      form.elements.title.value = reel.title;
+      form.elements.caption.value = reel.caption;
+      form.elements.video_url.value = reel.video_url || '';
+      form.elements.duration_label.value = reel.duration_label || '0:15';
+      form.elements.display_order.value = reel.display_order || 0;
+      form.elements.is_active.checked = reel.is_active;
+      if (reel.video_src) {
+        document.getElementById('rf-preview-box').innerHTML = `<video src="${A().escapeHtml(reel.video_src)}" controls muted playsinline style="width:100%;border-radius:12px;max-height:260px;background:#000;"></video>`;
+      }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const fd = new FormData(form);
+        const res = await A().adminFetch(id ? `/api/manage/reels/${id}/` : '/api/manage/reels/', { method: 'POST', body: fd });
+        A().showAlert(res.message);
+        setTimeout(() => { window.location.href = 'reels.html'; }, 700);
+      } catch (err) { A().showAlert(err.message, 'error'); }
+    });
+  }
+
+  async function initCategories() {
+    A().renderShell('categories', 'Categories & Capsule Collections');
+    const load = async () => {
+      const res = await A().adminFetch('/api/manage/categories/');
+      document.getElementById('cat-list').innerHTML = res.categories.map((c) => `
+        <div class="m-mini-row">
+          ${c.image ? `<img src="${A().escapeHtml(c.image)}" alt="" />` : ''}
+          <div class="m-mini-info"><strong>${A().escapeHtml(c.name)}</strong><span>${A().escapeHtml(c.subtitle)}</span></div>
+          <button type="button" class="m-chip-btn m-chip-danger js-del-cat" data-entity="category" data-id="${c.id}">Delete</button>
+        </div>
+      `).join('');
+      document.getElementById('col-list').innerHTML = res.collections.map((c) => `
+        <div class="m-mini-row">
+          ${c.banner_image ? `<img src="${A().escapeHtml(c.banner_image)}" alt="" />` : ''}
+          <div class="m-mini-info"><strong>${A().escapeHtml(c.name)}</strong><span>${A().escapeHtml(c.accent_badge)} &bull; ${A().escapeHtml(c.tagline)}</span></div>
+          <button type="button" class="m-chip-btn m-chip-danger js-del-cat" data-entity="collection" data-id="${c.id}">Delete</button>
+        </div>
+      `).join('');
+    };
+    await load();
+    document.getElementById('cat-create-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await A().adminFetch('/api/manage/categories/', { method: 'POST', body: new FormData(e.currentTarget) });
+      A().showAlert(res.message); e.currentTarget.reset(); load();
+    });
+    document.getElementById('col-create-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await A().adminFetch('/api/manage/categories/', { method: 'POST', body: new FormData(e.currentTarget) });
+      A().showAlert(res.message); e.currentTarget.reset(); load();
+    });
+    document.getElementById('manage-content')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.js-del-cat');
+      if (btn && confirm('Delete this item?')) {
+        const res = await A().adminFetch(`/api/manage/categories/${btn.dataset.entity}/${btn.dataset.id}/`, { method: 'DELETE' });
+        A().showAlert(res.message); load();
+      }
+    });
+  }
+
+  async function initBanners() {
+    A().renderShell('banners', 'Home Page Hero Banners');
+    const load = async () => {
+      const res = await A().adminFetch('/api/manage/banners/');
+      document.getElementById('banners-list').innerHTML = res.banners.map((b) => `
+        <div class="m-mini-row">
+          <img src="${A().escapeHtml(b.image)}" alt="" style="width:92px;height:58px;" />
+          <div class="m-mini-info"><strong>${A().escapeHtml(b.title)}</strong><span>${A().escapeHtml(b.eyebrow)}</span></div>
+          <div class="m-action-row">
+            <button type="button" class="m-status-btn js-tog-b ${b.is_active ? 'is-on' : 'is-off'}" data-id="${b.id}">${b.is_active ? 'Live' : 'Hidden'}</button>
+            <button type="button" class="m-chip-btn m-chip-danger js-del-b" data-id="${b.id}">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    };
+    await load();
+    document.getElementById('banner-create-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await A().adminFetch('/api/manage/banners/', { method: 'POST', body: new FormData(e.currentTarget) });
+      A().showAlert(res.message); e.currentTarget.reset(); load();
+    });
+    document.getElementById('banners-list')?.addEventListener('click', async (e) => {
+      const t = e.target.closest('.js-tog-b');
+      if (t) { await A().adminFetch(`/api/manage/banners/${t.dataset.id}/`, { method: 'POST' }); load(); return; }
+      const d = e.target.closest('.js-del-b');
+      if (d && confirm('Delete banner?')) { const res = await A().adminFetch(`/api/manage/banners/${d.dataset.id}/`, { method: 'DELETE' }); A().showAlert(res.message); load(); }
+    });
+  }
+
+  async function initOrders() {
+    A().renderShell('orders', 'Customer Orders');
+    const st = new URLSearchParams(window.location.search).get('status') || '';
+    const res = await A().adminFetch(`/api/manage/orders/${st ? `?status=${encodeURIComponent(st)}` : ''}`);
+    document.getElementById('orders-tbody').innerHTML = res.orders.map((o) => `
+      <tr>
+        <td><strong>${A().escapeHtml(o.order_number)}</strong><div class="muted">${A().escapeHtml(o.created_at)}</div></td>
+        <td><strong>${A().escapeHtml(o.full_name)}</strong><div class="muted">${A().escapeHtml(o.email)}</div></td>
+        <td>${A().escapeHtml(o.phone)}<div class="muted">${A().escapeHtml(o.city)}, ${A().escapeHtml(o.state)}</div></td>
+        <td>${o.items.length} dress(es)</td>
+        <td><strong>${A().formatINR(o.total_amount)}</strong></td>
+        <td>${A().escapeHtml(o.payment_method)}</td>
+        <td><span class="m-status m-status-${A().escapeHtml(o.status.toLowerCase())}">${A().escapeHtml(o.status)}</span></td>
+        <td><a href="order-detail.html?id=${o.id}" class="m-chip-btn m-chip-gold">Details</a></td>
+      </tr>
+    `).join('') || '<tr><td colspan="8" style="text-align:center;padding:2rem;">No orders found.</td></tr>';
+  }
+
+  async function initOrderDetail() {
+    const id = new URLSearchParams(window.location.search).get('id');
+    if (!id) { window.location.href = 'orders.html'; return; }
+    A().renderShell('orders', 'Order Details');
+    const res = await A().adminFetch(`/api/manage/orders/${id}/`);
+    const o = res.order;
+    document.getElementById('m-page-title').textContent = `Order ${o.order_number}`;
+    document.getElementById('od-items').innerHTML = o.items.map((it) => `
+      <div class="m-mini-row">
+        ${it.image ? `<img src="${A().escapeHtml(it.image)}" alt="" />` : ''}
+        <div class="m-mini-info"><strong>${A().escapeHtml(it.dress_name)}</strong><span>Size ${A().escapeHtml(it.size)} &times; ${it.quantity} &bull; ${A().formatINR(it.unit_price)}</span></div>
+        <strong>${A().formatINR(it.line_total)}</strong>
+      </div>
+    `).join('');
+    document.getElementById('od-totals').innerHTML = `
+      <div><span>Subtotal</span><span>${A().formatINR(o.subtotal)}</span></div>
+      ${o.discount_amount > 0 ? `<div class="discount-row"><span>Promo (${A().escapeHtml(o.promo_code)})</span><span>−${A().formatINR(o.discount_amount)}</span></div>` : ''}
+      <div><span>Shipping</span><span>${o.shipping_fee === 0 ? 'FREE' : A().formatINR(o.shipping_fee)}</span></div>
+      <div class="summary-grand"><span>Total Amount</span><span>${A().formatINR(o.total_amount)}</span></div>
+    `;
+    document.getElementById('od-shipping').innerHTML = `
+      <p><strong>${A().escapeHtml(o.full_name)}</strong> &bull; ${A().escapeHtml(o.phone)} &bull; ${A().escapeHtml(o.email)}</p>
+      <p>${A().escapeHtml(o.address_line)}, ${A().escapeHtml(o.city)}, ${A().escapeHtml(o.state)} &ndash; ${A().escapeHtml(o.pincode)}</p>
+      <p class="muted">Payment: ${A().escapeHtml(o.payment_label)} &bull; Placed ${A().escapeHtml(o.created_at)}</p>
+    `;
+    const sel = document.getElementById('od-status-select');
+    sel.innerHTML = res.statuses.map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('');
+    document.getElementById('od-pdf-btn').href = A().invoiceUrl(o.order_number, true);
+
+    document.getElementById('od-status-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const upd = await A().adminFetch(`/api/manage/orders/${id}/`, {
+        method: 'POST',
+        body: JSON.stringify({ status: sel.value }),
+      });
+      A().showAlert(upd.message);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const p = document.body.dataset.page;
+    if (p === 'login') initLogin();
+    else if (p === 'dashboard') initDashboard();
+    else if (p === 'dresses') initDresses();
+    else if (p === 'dress-form') initDressForm();
+    else if (p === 'reels') initReels();
+    else if (p === 'reel-form') initReelForm();
+    else if (p === 'categories') initCategories();
+    else if (p === 'banners') initBanners();
+    else if (p === 'orders') initOrders();
+    else if (p === 'order-detail') initOrderDetail();
+  });
+})();

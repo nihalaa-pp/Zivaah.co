@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hero Banners | Zivaah Admin</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+  <link rel="stylesheet" href="css/manage.css" />
+</head>
+<body class="manage-body" data-page="banners">
+  <div id="manage-shell-mount"></div>
+  <div id="manage-page-content" style="display:none;">
+    <div class="m-dashboard-grid">
+      <section class="m-panel">
+        <h3>Add New Hero Banner</h3>
+        <form id="banner-create-form" enctype="multipart/form-data">
+          <div class="m-field"><label>Eyebrow Label</label><input type="text" name="eyebrow" placeholder="NEW OFFICE COLLECTION" /></div>
+          <div class="m-field"><label>Banner Headline *</label><input type="text" name="title" required placeholder="Effortless 9-to-5 Style" /></div>
+          <div class="m-field"><label>Subtitle</label><textarea name="subtitle" rows="2"></textarea></div>
+          <div class="m-grid-2">
+            <div class="m-field"><label>Button Text</label><input type="text" name="cta_text" value="Shop Now" /></div>
+            <div class="m-field"><label>Button Link URL</label><input type="text" name="cta_url" value="shop.html" /></div>
+          </div>
+          <div class="m-grid-2">
+            <div class="m-field"><label>Offer Badge</label><input type="text" name="badge_text" placeholder="UP TO 25% OFF" /></div>
+            <div class="m-field"><label>Order</label><input type="number" name="display_order" value="4" /></div>
+          </div>
+          <div class="m-field"><label>Wide Banner Image *</label><input type="file" name="image" accept="image/*" required /></div>
+          <button type="submit" class="btn-gold-shimmer m-btn-sm">+ Publish Banner</button>
+        </form>
+      </section>
+      <section class="m-panel">
+        <h3>Saved Hero Banners</h3>
+        <div class="m-mini-list" id="banners-list"></div>
+      </section>
+    </div>
+  </div>
+  <script src="config.js"></script>
+  <script src="js/admin-api.js"></script>
+  <script src="js/admin-pages.js"></script>
+</body>
+</html>

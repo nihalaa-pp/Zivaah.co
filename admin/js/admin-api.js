@@ -1,0 +1,148 @@
+/* ==========================================================================
+   Zivaah Decoupled Store Admin API & Shared Shell
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const API_BASE = (window.ZIVAAH_API_BASE || 'http://127.0.0.1:8000').replace(/\/$/, '');
+  const STORE_URL = (window.ZIVAAH_STORE_URL || 'http://127.0.0.1:3000/index.html').replace(/\/index\.html$/, '');
+
+  function getToken() { return localStorage.getItem('zivaah_admin_token') || ''; }
+  function setToken(t) {
+    if (t) localStorage.setItem('zivaah_admin_token', t);
+    else localStorage.removeItem('zivaah_admin_token');
+  }
+  function getUser() {
+    try { return JSON.parse(localStorage.getItem('zivaah_admin_user') || 'null'); } catch { return null; }
+  }
+  function setUser(u) {
+    if (u) localStorage.setItem('zivaah_admin_user', JSON.stringify(u));
+    else localStorage.removeItem('zivaah_admin_user');
+  }
+
+  async function adminFetch(path, options = {}) {
+    const headers = new Headers(options.headers || {});
+    const tok = getToken();
+    if (tok) headers.set('Authorization', `Bearer ${tok}`);
+    if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+    const ct = res.headers.get('content-type') || '';
+    const data = ct.includes('application/json') ? await res.json() : await res.text();
+    if (res.status === 401 && !path.includes('/login/')) {
+      setToken('');
+      setUser(null);
+      window.location.href = 'login.html';
+      throw new Error('Session expired');
+    }
+    if (!res.ok) {
+      throw Object.assign(new Error((data && data.message) || `Error ${res.status}`), { status: res.status, data });
+    }
+    return data;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatINR(val) {
+    return `₹${Math.round(Number(val) || 0).toLocaleString('en-IN')}`;
+  }
+
+  function invoiceUrl(orderNumber, download = false) {
+    const p = new URLSearchParams({ token: getToken() });
+    if (download) p.set('download', '1');
+    return `${API_BASE}/api/orders/${encodeURIComponent(orderNumber)}/invoice.pdf?${p.toString()}`;
+  }
+
+  function showAlert(msg, type = 'success') {
+    const box = document.getElementById('manage-alerts');
+    if (!box || !msg) return;
+    const div = document.createElement('div');
+    div.className = `m-alert m-alert-${type}`;
+    div.textContent = msg;
+    box.innerHTML = '';
+    box.appendChild(div);
+    setTimeout(() => div.remove(), 4500);
+  }
+
+  function renderShell(activeNav, pageTitle) {
+    const mount = document.getElementById('manage-shell-mount');
+    if (!mount) return;
+    if (!getToken()) {
+      window.location.href = 'login.html';
+      return;
+    }
+    const user = getUser();
+    const contentEl = document.getElementById('manage-page-content');
+    const contentHtml = contentEl ? contentEl.innerHTML : '';
+
+    mount.innerHTML = `
+      <div class="manage-shell">
+        <aside class="manage-sidebar" id="manage-sidebar">
+          <div class="manage-brand">
+            <a href="index.html"><img src="images/zivaah-logo-gold.png" alt="Zivaah" /></a>
+            <span class="manage-role-badge">STORE ADMIN</span>
+          </div>
+          <nav class="manage-nav">
+            <a href="index.html" class="m-nav-link ${activeNav === 'dashboard' ? 'is-active' : ''}"><span>◈</span> Dashboard</a>
+            <a href="dresses.html" class="m-nav-link ${activeNav === 'dresses' ? 'is-active' : ''}"><span>❖</span> All Dresses</a>
+            <a href="dress-form.html" class="m-nav-link m-nav-sub"><span>＋</span> Add New Dress</a>
+            <a href="reels.html" class="m-nav-link ${activeNav === 'reels' ? 'is-active' : ''}"><span>▶</span> Reels &amp; Shorts</a>
+            <a href="reel-form.html" class="m-nav-link m-nav-sub"><span>＋</span> Upload Reel / Video</a>
+            <a href="categories.html" class="m-nav-link ${activeNav === 'categories' ? 'is-active' : ''}"><span>✦</span> Categories &amp; Edits</a>
+            <a href="banners.html" class="m-nav-link ${activeNav === 'banners' ? 'is-active' : ''}"><span>▣</span> Hero Banners</a>
+            <a href="orders.html" class="m-nav-link ${activeNav === 'orders' ? 'is-active' : ''}"><span>✧</span> Customer Orders</a>
+          </nav>
+          <div class="manage-sidebar-footer">
+            <a href="${escapeHtml(STORE_URL)}/index.html" target="_blank" class="m-store-btn">View Live Store ↗</a>
+            <button type="button" id="m-logout-btn" class="m-logout-btn" style="background:none;border:none;cursor:pointer;">Sign Out (${escapeHtml(user?.username || 'admin')})</button>
+          </div>
+        </aside>
+        <div class="manage-main">
+          <header class="manage-topbar">
+            <div class="manage-top-left">
+              <button type="button" id="manage-sidebar-toggle" class="m-burger mobile-only">☰</button>
+              <h1 id="m-page-title">${escapeHtml(pageTitle)}</h1>
+            </div>
+            <div class="manage-top-actions">
+              <a href="reel-form.html" class="btn-outline-velvet m-btn-sm">+ Upload Reel</a>
+              <a href="dress-form.html" class="btn-gold-shimmer m-btn-sm">+ Add Dress</a>
+            </div>
+          </header>
+          <div class="manage-alerts" id="manage-alerts"></div>
+          <div class="manage-content" id="manage-content">${contentHtml}</div>
+        </div>
+      </div>
+    `;
+    if (contentEl && contentEl !== document.getElementById('manage-content')) contentEl.remove();
+
+    document.getElementById('manage-sidebar-toggle')?.addEventListener('click', () => {
+      document.getElementById('manage-sidebar')?.classList.toggle('is-open');
+    });
+    document.getElementById('m-logout-btn')?.addEventListener('click', async () => {
+      await adminFetch('/api/manage/logout/', { method: 'POST' }).catch(() => {});
+      setToken('');
+      setUser(null);
+      window.location.href = 'login.html';
+    });
+  }
+
+  window.ZivaahAdmin = {
+    API_BASE,
+    STORE_URL,
+    getToken,
+    setToken,
+    getUser,
+    setUser,
+    adminFetch,
+    escapeHtml,
+    formatINR,
+    invoiceUrl,
+    showAlert,
+    renderShell,
+  };
+})();

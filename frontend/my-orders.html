@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders &amp; Invoices | Zivaah</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+</head>
+<body data-page="my-orders">
+  <div id="zivaah-header-mount"></div>
+  <main>
+    <section class="section-pad">
+      <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Home</a><span>/</span><span>My Orders</span></div>
+        <div class="section-header">
+          <div><span class="eyebrow-burgundy">WELCOME, <span id="mo-user-name">MEMBER</span></span><h1 class="page-heading">My Orders &amp; Invoices (<span id="mo-count">0</span>)</h1></div>
+          <div class="account-head-actions">
+            <a href="shop.html" class="btn-outline-velvet">Continue Shopping</a>
+            <button type="button" id="mo-logout-btn" class="btn-outline-gold">Sign Out</button>
+          </div>
+        </div>
+        <div id="mo-orders-mount"></div>
+      </div>
+    </section>
+  </main>
+  <div id="zivaah-footer-mount"></div>
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>
+

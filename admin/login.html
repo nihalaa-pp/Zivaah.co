@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login | Zivaah</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+  <link rel="stylesheet" href="css/manage.css" />
+</head>
+<body class="manage-login-body" data-page="login">
+  <div class="manage-login-card">
+    <div class="login-crest"><img src="images/zivaah-brand.jpg" alt="Zivaah Brand" /></div>
+    <span class="eyebrow-burgundy">ZIVAAH STORE PORTAL</span>
+    <h1>Admin Sign In</h1>
+    <p class="muted">Manage your office &amp; casual wear dresses, offers, videos, reels, and orders.</p>
+    <div id="admin-login-error" class="m-alert m-alert-error" style="display:none;"></div>
+    <form id="admin-login-form" class="login-form">
+      <div class="m-field"><label>Username</label><input type="text" name="username" required autofocus placeholder="Enter admin username" /></div>
+      <div class="m-field"><label>Password</label><input type="password" name="password" required placeholder="Enter password" /></div>
+      <button type="submit" class="btn-burgundy-pill btn-full">Sign In to Zivaah Admin</button>
+    </form>
+    <a href="#" id="store-back-link" class="login-back-link">← Return to Customer Storefront</a>
+  </div>
+  <script src="config.js"></script>
+  <script src="js/admin-api.js"></script>
+  <script src="js/admin-pages.js"></script>
+</body>
+</html>

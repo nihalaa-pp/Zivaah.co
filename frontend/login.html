@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Sign In | Zivaah</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+</head>
+<body data-page="login">
+  <div id="zivaah-header-mount"></div>
+  <main>
+    <section class="section-pad auth-section">
+      <div class="container">
+        <div class="auth-card reveal is-visible">
+          <span class="eyebrow-burgundy">ZIVAAH MEMBER ACCESS</span>
+          <h1>Sign In to Your Account</h1>
+          <p class="muted">Track your workwear &amp; casual orders, download PDF invoices, and save your delivery address.</p>
+          <div id="auth-error" class="form-alert-error" style="display:none;"></div>
+          <form id="auth-form" class="auth-form">
+            <div class="field-group"><label>Email Address or Username</label><input type="text" name="username" required autofocus placeholder="you@example.com" /></div>
+            <div class="field-group"><label>Password</label><input type="password" name="password" required placeholder="Enter your password" /></div>
+            <button type="submit" class="btn-burgundy-pill btn-full">Sign In</button>
+          </form>
+          <div class="auth-switch">New to Zivaah? <a href="register.html">Create an Account →</a></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="zivaah-footer-mount"></div>
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>
+

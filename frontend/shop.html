@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop Office &amp; Casual Dresses | Zivaah</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+</head>
+<body data-page="shop">
+  <div id="zivaah-header-mount"></div>
+
+  <main>
+    <section class="shop-hero-banner">
+      <div class="container shop-hero-inner">
+        <div class="breadcrumbs"><a href="index.html">Home</a><span>/</span><span>Dresses</span></div>
+        <div class="shop-title-row">
+          <div>
+            <span class="eyebrow-gold" id="shop-eyebrow">OFFICE &amp; CASUAL CATALOG</span>
+            <h1 id="shop-heading">Office Wear &amp; Casual Dresses</h1>
+            <p class="shop-hero-sub" id="shop-sub">Filter by silhouette, breathable fabrics, occasion, color, or budget.</p>
+          </div>
+          <div class="shop-count-pill"><span id="shop-total-count">0</span> Styles</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shop-workspace section-pad">
+      <div class="container shop-layout">
+        <div class="mobile-filter-bar mobile-only">
+          <button type="button" id="open-mobile-filters" class="btn-outline-velvet">⚙ Filter Styles</button>
+          <select id="mobile-sort-select" class="sort-select">
+            <option value="trending">Sort: Trending</option>
+            <option value="newest">Sort: Newest</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="discount">Biggest Discount</option>
+            <option value="rating">Highest Rated</option>
+          </select>
+        </div>
+
+        <aside class="filter-sidebar" id="filter-sidebar">
+          <div class="filter-sidebar-header">
+            <h3>REFINE BY</h3>
+            <a href="shop.html" class="clear-filters-link">Clear All</a>
+            <button type="button" id="close-mobile-filters" class="close-drawer-btn mobile-only">&times;</button>
+          </div>
+          <form id="shop-filter-form">
+            <input type="hidden" name="q" id="filter-q-hidden" />
+            <input type="hidden" name="collection" id="filter-col-hidden" />
+            <input type="hidden" name="tag" id="filter-tag-hidden" />
+            <input type="hidden" name="sort" id="filter-sort-hidden" value="trending" />
+
+            <div class="filter-group is-open">
+              <button type="button" class="filter-group-toggle"><span>Silhouette / Category</span><span class="chev">−</span></button>
+              <div class="filter-group-body" id="facet-categories"></div>
+            </div>
+            <div class="filter-group is-open">
+              <button type="button" class="filter-group-toggle"><span>Occasion</span><span class="chev">−</span></button>
+              <div class="filter-group-body" id="facet-occasions"></div>
+            </div>
+            <div class="filter-group is-open">
+              <button type="button" class="filter-group-toggle"><span>Size</span><span class="chev">−</span></button>
+              <div class="filter-group-body size-filter-grid" id="facet-sizes"></div>
+            </div>
+            <div class="filter-group is-open">
+              <button type="button" class="filter-group-toggle"><span>Fabric &amp; Craft</span><span class="chev">−</span></button>
+              <div class="filter-group-body" id="facet-fabrics"></div>
+            </div>
+            <div class="filter-group is-open">
+              <button type="button" class="filter-group-toggle"><span>Palette</span><span class="chev">−</span></button>
+              <div class="filter-group-body" id="facet-colors"></div>
+            </div>
+            <div class="filter-group is-open">
+              <button type="button" class="filter-group-toggle"><span>Max Budget</span><span class="chev">−</span></button>
+              <div class="filter-group-body">
+                <div class="price-range-display"><span>Up to</span><strong id="max-price-readout">₹6,000</strong></div>
+                <input type="range" name="max_price" id="max-price-slider" min="1500" max="6000" step="250" value="6000" />
+              </div>
+            </div>
+            <div class="filter-group is-open">
+              <button type="button" class="filter-group-toggle"><span>Minimum Privilege</span><span class="chev">−</span></button>
+              <div class="filter-group-body">
+                <label class="filter-checkbox"><input type="radio" name="min_discount" value="" checked /><span>All Markdowns</span></label>
+                <label class="filter-checkbox"><input type="radio" name="min_discount" value="20" /><span>20% Off &amp; Above</span></label>
+                <label class="filter-checkbox"><input type="radio" name="min_discount" value="25" /><span>25% Off &amp; Above</span></label>
+              </div>
+            </div>
+          </form>
+        </aside>
+
+        <div class="catalog-main">
+          <div class="catalog-toolbar">
+            <div></div>
+            <div class="sort-control desktop-only">
+              <label for="desktop-sort-select">Sort by:</label>
+              <select id="desktop-sort-select" class="sort-select">
+                <option value="trending">Trending Workwear</option>
+                <option value="newest">New Arrivals</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+                <option value="discount">Highest Discount</option>
+                <option value="rating">Client Rating</option>
+              </select>
+            </div>
+          </div>
+          <div id="shop-grid-container"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="zivaah-footer-mount"></div>
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>
+

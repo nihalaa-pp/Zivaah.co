@@ -1,0 +1,204 @@
+import io
+import json
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from PIL import Image
+
+from .models import Cart, Category, Dress, DressReel, Order, WishlistItem
+
+
+def _make_test_image(name='test.jpg'):
+    buf = io.BytesIO()
+    Image.new('RGB', (120, 160), (78, 14, 34)).save(buf, format='JPEG')
+    return SimpleUploadedFile(name, buf.getvalue(), content_type='image/jpeg')
+
+
+def _make_test_video(name='test.mp4'):
+    return SimpleUploadedFile(name, b'\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom', content_type='video/mp4')
+
+
+class ZivaahDecoupledBackendTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_zivaah')
+
+    def test_cors_preflight_and_bootstrap_home_apis(self):
+        opt_res = self.client.options('/api/home/', HTTP_ORIGIN='https://zivaah-store.vercel.app')
+        self.assertEqual(opt_res.status_code, 200)
+        self.assertEqual(opt_res['Access-Control-Allow-Origin'], 'https://zivaah-store.vercel.app')
+
+        boot = self.client.get('/api/bootstrap/', HTTP_X_ZIVAAH_SESSION='sess-123')
+        self.assertEqual(boot.status_code, 200)
+        self.assertEqual(boot.json()['session_key'], 'sess-123')
+
+        home = self.client.get('/api/home/')
+        self.assertEqual(home.status_code, 200)
+        payload = home.json()
+        self.assertGreaterEqual(len(payload['trending_dresses']), 1)
+        self.assertGreaterEqual(len(payload['reels']), 1)
+
+    def test_shop_detail_reels_and_search_apis(self):
+        shop = self.client.get('/api/shop/', {'category': 'workwear-midis', 'sort': 'price_asc'})
+        self.assertEqual(shop.status_code, 200)
+        self.assertGreaterEqual(shop.json()['total_count'], 1)
+
+        dress = Dress.objects.get(slug='anya-maroon-pocketed-work-dress')
+        detail = self.client.get(f'/api/dresses/{dress.slug}/')
+        self.assertEqual(detail.status_code, 200)
+        self.assertTrue(detail.json()['dress']['has_video'])
+
+        rev = self.client.post(
+            f'/api/dresses/{dress.slug}/review/',
+            data=json.dumps({'reviewer_name': 'Kavya', 'rating': 5, 'title': 'Great fit', 'comment': 'Love the pockets!'}),
+            content_type='application/json',
+        )
+        self.assertEqual(rev.status_code, 200)
+
+        reels = self.client.get('/api/reels/')
+        self.assertEqual(reels.status_code, 200)
+        reel_id = reels.json()['reels'][0]['id']
+        v_res = self.client.post(f'/api/reels/{reel_id}/view/')
+        self.assertEqual(v_res.status_code, 200)
+
+        search = self.client.get('/api/search/', {'q': 'Wrap'})
+        self.assertEqual(search.status_code, 200)
+        self.assertGreater(len(search.json()['dresses']), 0)
+
+    def test_customer_auth_bag_checkout_pdf_invoice_and_chatbot(self):
+        sk = 'guest-session-abc'
+        dress = Dress.objects.get(slug='anya-maroon-pocketed-work-dress')
+
+        # Guest wishlist & bag using X-Zivaah-Session header
+        w = self.client.post(
+            '/api/wishlist/toggle/',
+            data=json.dumps({'dress_id': dress.id}),
+            content_type='application/json',
+            HTTP_X_ZIVAAH_SESSION=sk,
+        )
+        self.assertTrue(w.json()['wishlisted'])
+        self.assertEqual(WishlistItem.objects.filter(session_key=sk).count(), 1)
+
+        bag_add = self.client.post(
+            '/api/bag/add/',
+            data=json.dumps({'dress_id': dress.id, 'size': 'M', 'quantity': 1}),
+            content_type='application/json',
+            HTTP_X_ZIVAAH_SESSION=sk,
+        )
+        self.assertEqual(bag_add.json()['bag']['item_count'], 1)
+
+        promo = self.client.post(
+            '/api/bag/promo/',
+            data=json.dumps({'promo_code': 'WORKWEAR20'}),
+            content_type='application/json',
+            HTTP_X_ZIVAAH_SESSION=sk,
+        )
+        self.assertGreater(promo.json()['bag']['discount_amount'], 0)
+
+        # Register customer
+        reg = self.client.post(
+            '/api/auth/register/',
+            data=json.dumps({
+                'full_name': 'Sneha Menon',
+                'email': 'sneha@example.com',
+                'phone': '9847012345',
+                'password': 'password123',
+                'confirm_password': 'password123',
+            }),
+            content_type='application/json',
+            HTTP_X_ZIVAAH_SESSION=sk,
+        )
+        self.assertEqual(reg.status_code, 200)
+        token = reg.json()['token']
+
+        # Checkout with Bearer Token + Session Header
+        co = self.client.post(
+            '/api/checkout/',
+            data=json.dumps({
+                'full_name': 'Sneha Menon',
+                'email': 'sneha@example.com',
+                'phone': '9847012345',
+                'address_line': '22 MG Road',
+                'city': 'Kochi',
+                'state': 'Kerala',
+                'pincode': '682016',
+                'payment_method': 'UPI',
+            }),
+            content_type='application/json',
+            HTTP_X_ZIVAAH_SESSION=sk,
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(co.status_code, 200)
+        order_no = co.json()['order_number']
+        self.assertEqual(Cart.objects.get(session_key=sk).items.count(), 0)
+
+        # My Orders API
+        my_orders = self.client.get('/api/account/orders/', HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(my_orders.status_code, 200)
+        self.assertEqual(my_orders.json()['orders'][0]['order_number'], order_no)
+
+        # PDF Invoice download & permission check
+        pdf = self.client.get(f'/api/orders/{order_no}/invoice.pdf', {'token': token})
+        self.assertEqual(pdf.status_code, 200)
+        self.assertEqual(pdf['Content-Type'], 'application/pdf')
+        self.assertTrue(pdf.content.startswith(b'%PDF-'))
+
+        forbidden = self.client.get(f'/api/orders/{order_no}/invoice.pdf')
+        self.assertEqual(forbidden.status_code, 403)
+
+        # Chatbot API
+        bot = self.client.post(
+            '/api/chatbot/',
+            data=json.dumps({'message': f'Track order {order_no}'}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(bot.status_code, 200)
+        self.assertIn(order_no, bot.json()['reply'])
+
+    def test_admin_api_token_auth_dress_and_reel_crud(self):
+        # Unauthenticated blocked
+        self.assertEqual(self.client.get('/api/manage/dashboard/').status_code, 401)
+
+        # Admin login (case-insensitive username)
+        login_res = self.client.post(
+            '/api/manage/login/',
+            data=json.dumps({'username': 'Admin', 'password': 'Zivaah@2026'}),
+            content_type='application/json',
+        )
+        self.assertEqual(login_res.status_code, 200)
+        admin_token = login_res.json()['token']
+
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                cat = Category.objects.first()
+                create_dress = self.client.post(
+                    '/api/manage/dresses/',
+                    {
+                        'name': 'Riva Olive Work Shirt Dress',
+                        'category': cat.id,
+                        'price': '2150',
+                        'mrp': '2890',
+                        'is_active': 'on',
+                        'primary_image': _make_test_image('riva.jpg'),
+                        'video': _make_test_video('riva.mp4'),
+                    },
+                    HTTP_AUTHORIZATION=f'Bearer {admin_token}',
+                )
+                self.assertEqual(create_dress.status_code, 200)
+                new_id = create_dress.json()['dress']['id']
+
+                create_reel = self.client.post(
+                    '/api/manage/reels/',
+                    {
+                        'title': 'Riva Olive Try-On',
+                        'dress': new_id,
+                        'video_file': _make_test_video('reel.mp4'),
+                        'is_active': 'on',
+                    },
+                    HTTP_AUTHORIZATION=f'Bearer {admin_token}',
+                )
+                self.assertEqual(create_reel.status_code, 200)
+                self.assertTrue(DressReel.objects.filter(title='Riva Olive Try-On').exists())

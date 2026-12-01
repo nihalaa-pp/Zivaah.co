@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zivaah | Tailored Office Wear &amp; Everyday Casual Dresses</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+</head>
+<body data-page="home">
+  <div id="zivaah-header-mount"></div>
+
+  <main>
+    <!-- 1. Hero Carousel -->
+    <section class="hero-section" id="hero-carousel">
+      <div class="hero-slides" id="hero-slides"></div>
+      <button type="button" class="hero-nav hero-prev" aria-label="Previous Slide">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="1.8"><polyline points="15 18 9 12 15 6" /></svg>
+      </button>
+      <button type="button" class="hero-nav hero-next" aria-label="Next Slide">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="1.8"><polyline points="9 18 15 12 9 6" /></svg>
+      </button>
+      <div class="hero-dots" id="hero-dots"></div>
+    </section>
+
+    <!-- 2. Arch Categories -->
+    <section class="section-pad category-rail-section">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <span class="eyebrow-burgundy">SHOP BY SILHOUETTE</span>
+            <h2 class="section-title">Office &amp; Everyday Categories</h2>
+          </div>
+          <a href="shop.html" class="link-arrow">Explore All <span>→</span></a>
+        </div>
+        <div class="category-arch-grid reveal-stagger" id="home-categories-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. Tabbed Dress Showcase -->
+    <section class="section-pad showcase-section">
+      <div class="container">
+        <div class="section-header section-header-split reveal">
+          <div>
+            <span class="eyebrow-burgundy">THE ZIVAAH WORKDAY EDIT</span>
+            <h2 class="section-title">Everyday &amp; Office Favorites</h2>
+          </div>
+          <div class="editorial-tabs" id="showcase-tabs" role="tablist">
+            <button type="button" class="tab-btn is-active" data-tab="tab-trending">Trending at Work</button>
+            <button type="button" class="tab-btn" data-tab="tab-new">Fresh Casuals</button>
+            <button type="button" class="tab-btn" data-tab="tab-bestsellers">Bestsellers</button>
+            <span class="tab-indicator"></span>
+          </div>
+        </div>
+        <div class="tab-panels">
+          <div id="tab-trending" class="tab-panel is-active"><div class="products-grid" id="grid-trending"></div></div>
+          <div id="tab-new" class="tab-panel"><div class="products-grid" id="grid-new"></div></div>
+          <div id="tab-bestsellers" class="tab-panel"><div class="products-grid" id="grid-bestsellers"></div></div>
+        </div>
+        <div class="section-center-cta reveal">
+          <a href="shop.html" class="btn-burgundy-pill">Browse All Work &amp; Casual Dresses</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Shoppable Dress Reels & Video Shorts -->
+    <section class="section-pad reels-home-section" id="home-reels-section">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <span class="eyebrow-burgundy">TRY-ON VIDEO SHORTS</span>
+            <h2 class="section-title">Style Reels &mdash; See It in Motion</h2>
+          </div>
+          <a href="reels.html" class="link-arrow">Watch All Reels <span>→</span></a>
+        </div>
+        <div class="reels-home-rail reveal-stagger" id="home-reels-rail"></div>
+      </div>
+    </section>
+
+    <!-- 5. Flash Deals Strip -->
+    <section class="velvet-deals-section">
+      <div class="container">
+        <div class="deals-header reveal">
+          <div class="deals-header-copy">
+            <span class="eyebrow-gold">LIMITED-TIME WORKWEEK PRIVILEGE</span>
+            <h2>The Desk-to-Coffee Flash Edit</h2>
+            <p>Extra everyday savings on breathable shirt dresses, belted wrap midis, and office kurtis.</p>
+          </div>
+          <div class="countdown-box">
+            <span class="countdown-label">ENDS IN</span>
+            <div class="countdown-digits">
+              <div class="cd-unit"><strong id="cd-hours">07</strong><span>HRS</span></div>
+              <span class="cd-sep">:</span>
+              <div class="cd-unit"><strong id="cd-mins">42</strong><span>MIN</span></div>
+              <span class="cd-sep">:</span>
+              <div class="cd-unit"><strong id="cd-secs">18</strong><span>SEC</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="deals-rail-wrap">
+          <button type="button" class="rail-nav rail-prev" id="deals-prev" aria-label="Scroll left">‹</button>
+          <div class="deals-rail" id="deals-rail"></div>
+          <button type="button" class="rail-nav rail-next" id="deals-next" aria-label="Scroll right">›</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Collections Mosaic -->
+    <section class="section-pad collections-section">
+      <div class="container">
+        <div class="section-header reveal">
+          <div>
+            <span class="eyebrow-burgundy">CAPSULE WARDROBES</span>
+            <h2 class="section-title">Designed for 9-to-5 &amp; Beyond</h2>
+          </div>
+          <a href="shop.html" class="link-arrow">Shop All Capsules <span>→</span></a>
+        </div>
+        <div class="collections-mosaic reveal-stagger" id="home-collections-mosaic"></div>
+      </div>
+    </section>
+
+    <!-- 7. Brand Craft Spotlight -->
+    <section class="atelier-spotlight-section">
+      <div class="container atelier-grid">
+        <div class="atelier-media-frame reveal">
+          <div class="velvet-art-card">
+            <img src="images/zivaah-brand.jpg" alt="Zivaah Velvet Needle Logo" />
+            <div class="velvet-frame-border"></div>
+          </div>
+        </div>
+        <div class="atelier-story-copy reveal">
+          <span class="eyebrow-gold">THE MARK OF ZIVAAH</span>
+          <h2>Sharp Tailoring Meets All-Day Ease</h2>
+          <p>Inspired by the precision of fine needlework, Zivaah builds office wear and casual silhouettes meant to be lived in. Expect breathable cottons, soft linen weaves, deep hidden pockets, and flattering belted waists.</p>
+          <div class="atelier-metrics">
+            <div class="metric-item"><strong class="count-up" data-target="100">100</strong><span>%</span><small>Breathable Linen, Cotton &amp; Soft Crepe Weaves</small></div>
+            <div class="metric-item"><strong class="count-up" data-target="12">12</strong><span> Hr</span><small>Crease-friendly comfort for long workdays</small></div>
+            <div class="metric-item"><strong class="count-up" data-target="24">24</strong><span> Hr</span><small>Rapid doorstep dispatch across India</small></div>
+          </div>
+          <div class="atelier-cta-row">
+            <a href="atelier.html" class="btn-gold-shimmer">Our Fabric Philosophy</a>
+            <a href="shop.html?occasion=Office+%26+Workwear" class="btn-glass-light">Shop Office Wear</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Promises -->
+    <section class="promises-section">
+      <div class="container promises-grid reveal-stagger">
+        <div class="promise-card"><div class="promise-icon">✦</div><h4>Free Shipping Above ₹1,499</h4><p>Fast, trackable everyday delivery straight to your home or office.</p></div>
+        <div class="promise-card"><div class="promise-icon">❖</div><h4>Deep Functional Pockets</h4><p>Thoughtfully concealed side pockets across our shirt &amp; midi workwear.</p></div>
+        <div class="promise-card"><div class="promise-icon">✧</div><h4>Breathable, Easy-Care Cloth</h4><p>Pre-washed cottons, Tencel &amp; low-crease crepes built for daily wear.</p></div>
+        <div class="promise-card"><div class="promise-icon">◈</div><h4>Hassle-Free 14-Day Exchanges</h4><p>Instant size pickup if you want a slightly roomier or snugger fit.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="zivaah-footer-mount"></div>
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>
+

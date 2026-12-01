@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Zivaah</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+  <link rel="stylesheet" href="css/manage.css" />
+</head>
+<body class="manage-body" data-page="dashboard">
+  <div id="manage-shell-mount"></div>
+  <div id="manage-page-content" style="display:none;">
+    <div class="m-kpi-grid">
+      <div class="m-kpi-card"><span class="m-kpi-label">Total Dresses</span><strong class="m-kpi-val" id="kpi-dresses">0</strong><small id="kpi-dresses-sub"></small></div>
+      <div class="m-kpi-card"><span class="m-kpi-label">Reels &amp; Video Shorts</span><strong class="m-kpi-val" id="kpi-reels">0</strong><small>Shoppable style videos</small></div>
+      <div class="m-kpi-card"><span class="m-kpi-label">Customer Orders</span><strong class="m-kpi-val" id="kpi-orders">0</strong><small id="kpi-orders-sub"></small></div>
+      <div class="m-kpi-card m-kpi-velvet"><span class="m-kpi-label">Total Sales Revenue</span><strong class="m-kpi-val" id="kpi-revenue">₹0</strong><small id="kpi-cats-sub"></small></div>
+    </div>
+    <div class="m-dashboard-grid">
+      <section class="m-panel"><div class="m-panel-head"><div><h3>Latest Catalog Dresses</h3><span class="muted">Click any item to edit prices, offers, or video</span></div><a href="dresses.html" class="m-link">View All →</a></div><div class="m-mini-list" id="dash-dresses"></div></section>
+      <section class="m-panel"><div class="m-panel-head"><div><h3>Reels &amp; Dress Shorts</h3><span class="muted">Upload .mp4/.mov clips or Shorts links</span></div><a href="reels.html" class="m-link">Manage Reels →</a></div><div class="m-mini-list" id="dash-reels"></div></section>
+    </div>
+    <section class="m-panel"><div class="m-panel-head"><div><h3>Recent Customer Orders</h3><span class="muted">Track incoming orders &amp; update delivery status</span></div><a href="orders.html" class="m-link">All Orders →</a></div><div id="dash-orders"></div></section>
+  </div>
+  <script src="config.js"></script>
+  <script src="js/admin-api.js"></script>
+  <script src="js/admin-pages.js"></script>
+</body>
+</html>

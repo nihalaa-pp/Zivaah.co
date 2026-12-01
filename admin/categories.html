@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Categories &amp; Collections | Zivaah Admin</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+  <link rel="stylesheet" href="css/manage.css" />
+</head>
+<body class="manage-body" data-page="categories">
+  <div id="manage-shell-mount"></div>
+  <div id="manage-page-content" style="display:none;">
+    <div class="m-dashboard-grid">
+      <section class="m-panel">
+        <h3>Dress Categories</h3>
+        <form id="cat-create-form" enctype="multipart/form-data">
+          <input type="hidden" name="entity" value="category" />
+          <div class="m-grid-2">
+            <div class="m-field"><label>Category Name *</label><input type="text" name="name" required placeholder="e.g. Shirt Dresses" /></div>
+            <div class="m-field"><label>Order</label><input type="number" name="display_order" value="7" /></div>
+          </div>
+          <div class="m-field"><label>Subtitle</label><input type="text" name="subtitle" placeholder="Crisp button-down work silhouettes" /></div>
+          <div class="m-field"><label>Category Image</label><input type="file" name="image" accept="image/*" /></div>
+          <button type="submit" class="btn-burgundy-pill m-btn-sm">+ Add Category</button>
+        </form>
+        <div class="m-mini-list" id="cat-list" style="margin-top:1.4rem;"></div>
+      </section>
+      <section class="m-panel">
+        <h3>Capsule Collections</h3>
+        <form id="col-create-form" enctype="multipart/form-data">
+          <input type="hidden" name="entity" value="collection" />
+          <div class="m-grid-2">
+            <div class="m-field"><label>Collection Name *</label><input type="text" name="name" required placeholder="e.g. Summer Linen Edit" /></div>
+            <div class="m-field"><label>Badge Tag</label><input type="text" name="accent_badge" value="CAPSULE EDIT" /></div>
+          </div>
+          <div class="m-field"><label>Tagline</label><input type="text" name="tagline" placeholder="Breathable office silhouettes" /></div>
+          <div class="m-field"><label>Banner Image</label><input type="file" name="banner_image" accept="image/*" /></div>
+          <button type="submit" class="btn-gold-shimmer m-btn-sm">+ Add Collection</button>
+        </form>
+        <div class="m-mini-list" id="col-list" style="margin-top:1.4rem;"></div>
+      </section>
+    </div>
+  </div>
+  <script src="config.js"></script>
+  <script src="js/admin-api.js"></script>
+  <script src="js/admin-pages.js"></script>
+</body>
+</html>

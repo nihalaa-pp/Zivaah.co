@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Details | Zivaah Admin</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+  <link rel="stylesheet" href="css/manage.css" />
+</head>
+<body class="manage-body" data-page="order-detail">
+  <div id="manage-shell-mount"></div>
+  <div id="manage-page-content" style="display:none;">
+    <div class="m-form-layout">
+      <div class="m-form-main">
+        <section class="m-panel">
+          <h3>Ordered Items</h3>
+          <div class="m-mini-list" id="od-items"></div>
+          <div class="summary-lines" id="od-totals" style="margin-top:1.5rem;border-top:1px solid var(--border-soft);padding-top:1rem;"></div>
+        </section>
+        <section class="m-panel"><h3>Shipping &amp; Contact</h3><div id="od-shipping"></div></section>
+      </div>
+      <aside class="m-form-side">
+        <section class="m-panel">
+          <h3>Update Order Status</h3>
+          <form id="od-status-form">
+            <div class="m-field"><label>Current Status</label><select id="od-status-select" name="status"></select></div>
+            <button type="submit" class="btn-gold-shimmer btn-full">Update Status</button>
+          </form>
+          <a href="#" id="od-pdf-btn" class="btn-burgundy-pill btn-full" style="margin-top:0.7rem;">⬇ Download PDF Invoice</a>
+          <a href="orders.html" class="btn-outline-velvet btn-full" style="margin-top:0.7rem;">← All Orders</a>
+        </section>
+      </aside>
+    </div>
+  </div>
+  <script src="config.js"></script>
+  <script src="js/admin-api.js"></script>
+  <script src="js/admin-pages.js"></script>
+</body>
+</html>

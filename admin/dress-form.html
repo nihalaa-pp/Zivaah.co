@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add / Edit Dress | Zivaah Admin</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+  <link rel="stylesheet" href="css/manage.css" />
+</head>
+<body class="manage-body" data-page="dress-form">
+  <div id="manage-shell-mount"></div>
+  <div id="manage-page-content" style="display:none;">
+    <form id="dress-form" enctype="multipart/form-data" class="m-form-layout">
+      <div class="m-form-main">
+        <section class="m-panel">
+          <h3>1. Basic Product Information</h3>
+          <div class="m-grid-2">
+            <div class="m-field m-col-2"><label>Dress Name *</label><input type="text" name="name" required placeholder="e.g. Anya Maroon Belted Work Dress" /></div>
+            <div class="m-field"><label>Category *</label><select name="category" id="df-category" required></select></div>
+            <div class="m-field"><label>Collection / Capsule Edit</label><select name="collection" id="df-collection"></select></div>
+            <div class="m-field"><label>Brand Label</label><input type="text" name="brand_line" value="ZIVAAH WORKWEAR" /></div>
+            <div class="m-field"><label>SKU (Auto-generated if blank)</label><input type="text" name="sku" placeholder="e.g. ZVH-WRK-201" /></div>
+          </div>
+          <div class="m-field"><label>Short Summary</label><input type="text" name="short_description" placeholder="Breathable cotton-blend office dress with pockets..." /></div>
+          <div class="m-field"><label>Full Product Description</label><textarea name="description" rows="4" placeholder="Describe silhouette, fabric feel, pockets, lining..."></textarea></div>
+        </section>
+
+        <section class="m-panel">
+          <h3>2. Fabric, Occasion &amp; Color Details</h3>
+          <div class="m-grid-3">
+            <div class="m-field"><label>Fabric</label><input type="text" name="fabric" value="Pure Linen" /></div>
+            <div class="m-field"><label>Occasion</label><input type="text" name="occasion" value="Office &amp; Workwear" /></div>
+            <div class="m-field"><label>Fit Type</label><input type="text" name="fit_type" value="Tailored A-Line Fit" /></div>
+            <div class="m-field"><label>Neckline</label><input type="text" name="neckline" value="Notch Collar" /></div>
+            <div class="m-field"><label>Color Name</label><input type="text" name="color_name" value="Deep Burgundy" /></div>
+            <div class="m-field"><label>Color Swatch</label><input type="color" name="color_hex" value="#4E0E22" class="m-color-input" /></div>
+          </div>
+          <div class="m-field"><label>Care Instructions</label><input type="text" name="care_instructions" value="Gentle Cold Wash / Steam" /></div>
+        </section>
+
+        <section class="m-panel">
+          <h3>3. Dress Photos &amp; Try-On Video / Short</h3>
+          <div class="m-grid-2">
+            <div class="m-upload-box">
+              <label>Primary Dress Photo *</label>
+              <img src="" class="m-upload-preview is-hidden" id="prev-primary" />
+              <input type="file" name="primary_image" id="inp-primary-img" accept="image/*" required data-preview="prev-primary" />
+            </div>
+            <div class="m-upload-box">
+              <label>Secondary / Hover Detail Photo</label>
+              <img src="" class="m-upload-preview is-hidden" id="prev-secondary" />
+              <input type="file" name="secondary_image" accept="image/*" data-preview="prev-secondary" />
+            </div>
+          </div>
+          <div class="m-field" style="margin-top:1rem;">
+            <label>Additional Gallery Photos</label>
+            <input type="file" name="gallery_files" accept="image/*" multiple />
+            <div class="m-existing-gallery" id="df-existing-gallery"></div>
+          </div>
+          <div class="m-video-upload-panel">
+            <h4>▶ Dress Video / Reel Attachment (Optional)</h4>
+            <p class="muted">Upload a vertical try-on video (.mp4 / .mov / .webm) OR paste a YouTube Shorts / MP4 link.</p>
+            <div class="m-grid-2">
+              <div class="m-field"><label>Upload Video File</label><input type="file" name="video" accept="video/mp4,video/webm,video/quicktime" /><div id="df-existing-video"></div></div>
+              <div class="m-field"><label>OR Video / YouTube Shorts URL</label><input type="url" name="video_url" placeholder="https://youtube.com/shorts/..." /></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="m-form-side">
+        <section class="m-panel">
+          <h3>Pricing &amp; Offers</h3>
+          <div class="m-field"><label>Selling Price (₹) *</label><input type="number" step="1" min="1" name="price" required value="2290" /></div>
+          <div class="m-field"><label>Original MRP (₹) — for % OFF badge</label><input type="number" step="1" min="1" name="mrp" value="2990" /></div>
+          <div class="m-offer-preview">Offer Badge: <strong id="offer-pct-text">23% OFF</strong></div>
+        </section>
+        <section class="m-panel">
+          <h3>Sizes &amp; Stock Count</h3>
+          <div class="m-stock-grid" id="df-stock-grid"></div>
+        </section>
+        <section class="m-panel">
+          <h3>Storefront Placement</h3>
+          <label class="m-check"><input type="checkbox" name="is_active" checked /> Visible in Storefront</label>
+          <label class="m-check"><input type="checkbox" name="is_trending" /> Feature in "Trending at Work"</label>
+          <label class="m-check"><input type="checkbox" name="is_new_arrival" checked /> Feature in "Fresh Casuals / New"</label>
+          <label class="m-check"><input type="checkbox" name="is_bestseller" /> Feature in "Bestsellers"</label>
+          <label class="m-check"><input type="checkbox" name="is_flash_deal" /> Include in "Flash Edit Deals"</label>
+          <button type="submit" id="df-submit-btn" class="btn-gold-shimmer btn-full" style="margin-top:1.25rem;">Publish Dress to Store</button>
+          <a href="dresses.html" class="btn-outline-velvet btn-full" style="margin-top:0.6rem;">Cancel</a>
+        </section>
+      </aside>
+    </form>
+  </div>
+  <script src="config.js"></script>
+  <script src="js/admin-api.js"></script>
+  <script src="js/admin-pages.js"></script>
+</body>
+</html>

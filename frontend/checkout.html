@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Express Checkout | Zivaah</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+</head>
+<body data-page="checkout">
+  <div id="zivaah-header-mount"></div>
+  <main>
+    <section class="section-pad checkout-section">
+      <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Home</a><span>/</span><a href="bag.html">Shopping Bag</a><span>/</span><span>Checkout</span></div>
+        <h1 class="page-heading">Express Checkout</h1>
+
+        <div id="checkout-signin-banner" class="checkout-signin-banner" style="display:none;">
+          <span>Have a Zivaah account? <a href="login.html?next=checkout.html">Sign in</a> to auto-fill your address &amp; track this order under <strong>My Orders</strong>.</span>
+        </div>
+
+        <div id="checkout-error" class="form-alert-error" style="display:none;"></div>
+
+        <form id="checkout-form" class="checkout-grid">
+          <div class="checkout-form-card">
+            <h3>1. Delivery Address</h3>
+            <div class="form-grid-2">
+              <div class="field-group"><label>Full Name</label><input type="text" name="full_name" required placeholder="e.g. Ananya Sharma" /></div>
+              <div class="field-group"><label>Email Address</label><input type="email" name="email" required placeholder="ananya@example.com" /></div>
+              <div class="field-group"><label>Phone Number</label><input type="tel" name="phone" required placeholder="+91 98765 43210" /></div>
+              <div class="field-group"><label>Pincode</label><input type="text" name="pincode" required maxlength="10" placeholder="400001" /></div>
+            </div>
+            <div class="field-group"><label>Street Address / Apartment</label><input type="text" name="address_line" required placeholder="House No, Street, Landmark" /></div>
+            <div class="form-grid-2">
+              <div class="field-group"><label>City</label><input type="text" name="city" required placeholder="Mumbai" /></div>
+              <div class="field-group"><label>State</label><input type="text" name="state" required placeholder="Maharashtra" /></div>
+            </div>
+            <h3 style="margin-top:2rem;">2. Payment Method</h3>
+            <div class="payment-options">
+              <label class="payment-card"><input type="radio" name="payment_method" value="UPI" checked /><div><strong>UPI / Instant Pay</strong><span>GPay, PhonePe, Paytm, BHIM</span></div></label>
+              <label class="payment-card"><input type="radio" name="payment_method" value="CARD" /><div><strong>Credit / Debit Card</strong><span>Visa, Mastercard, RuPay, Amex</span></div></label>
+              <label class="payment-card"><input type="radio" name="payment_method" value="COD" /><div><strong>Cash / Pay on Delivery</strong><span>Pay cleanly at your doorstep</span></div></label>
+            </div>
+          </div>
+          <aside class="bag-summary-card" id="checkout-summary-mount"></aside>
+        </form>
+      </div>
+    </section>
+  </main>
+  <div id="zivaah-footer-mount"></div>
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>
+

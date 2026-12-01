@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upload Reel / Short | Zivaah Admin</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+  <link rel="stylesheet" href="css/manage.css" />
+</head>
+<body class="manage-body" data-page="reel-form">
+  <div id="manage-shell-mount"></div>
+  <div id="manage-page-content" style="display:none;">
+    <form id="reel-form" enctype="multipart/form-data" class="m-form-layout">
+      <div class="m-form-main">
+        <section class="m-panel">
+          <h3>1. Reel / Video Short Content</h3>
+          <div class="m-field"><label>Reel Title *</label><input type="text" name="title" required placeholder="e.g. Anya Maroon Dress — 9-to-5 Motion Fit" /></div>
+          <div class="m-field"><label>Short Caption</label><input type="text" name="caption" placeholder="See the breathable A-line flare and pockets in motion." /></div>
+          <div class="m-grid-2">
+            <div class="m-field"><label>Upload Video File (.mp4 / .mov / .webm)</label><input type="file" name="video_file" accept="video/mp4,video/webm,video/quicktime" /></div>
+            <div class="m-field"><label>OR Paste YouTube Shorts / MP4 URL</label><input type="url" name="video_url" placeholder="https://youtube.com/shorts/..." /></div>
+          </div>
+          <div class="m-grid-2">
+            <div class="m-field"><label>Link to Shoppable Dress</label><select name="dress" id="rf-dress"></select></div>
+            <div class="m-field"><label>Custom Cover Thumbnail (Optional)</label><input type="file" name="thumbnail" accept="image/*" /></div>
+          </div>
+        </section>
+      </div>
+      <aside class="m-form-side">
+        <section class="m-panel">
+          <h3>Display Settings</h3>
+          <div class="m-field"><label>Duration Label</label><input type="text" name="duration_label" value="0:15" /></div>
+          <div class="m-field"><label>Sort Priority</label><input type="number" min="0" name="display_order" value="0" /></div>
+          <label class="m-check"><input type="checkbox" name="is_active" checked /> Active on Home &amp; Reels Page</label>
+          <div id="rf-preview-box" style="margin-top:0.8rem;"></div>
+          <button type="submit" id="rf-submit-btn" class="btn-gold-shimmer btn-full" style="margin-top:1.25rem;">Publish Reel / Short</button>
+          <a href="reels.html" class="btn-outline-velvet btn-full" style="margin-top:0.6rem;">Cancel</a>
+        </section>
+      </aside>
+    </form>
+  </div>
+  <script src="config.js"></script>
+  <script src="js/admin-api.js"></script>
+  <script src="js/admin-pages.js"></script>
+</body>
+</html>

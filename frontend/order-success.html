@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Confirmed | Zivaah</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+</head>
+<body data-page="order-success">
+  <div id="zivaah-header-mount"></div>
+  <main>
+    <section class="order-success-section section-pad">
+      <div class="container">
+        <div class="order-success-card reveal is-visible">
+          <div class="success-seal"><img src="images/zivaah-brand.jpg" alt="Zivaah Seal" /><span class="check-badge">✓</span></div>
+          <span class="eyebrow-burgundy">THANK YOU FOR CHOOSING ZIVAAH</span>
+          <h1>Your Zivaah Order is Confirmed</h1>
+          <p class="order-number-pill">Order Reference: <strong id="os-order-number">...</strong></p>
+          <p class="muted">Confirmation sent for <strong id="os-email">...</strong>. Express dispatch to <strong id="os-city">...</strong>.</p>
+          <div class="order-items-box" id="os-items"></div>
+          <div class="success-actions">
+            <a href="#" id="os-pdf-btn" class="btn-gold-shimmer">⬇ Download PDF Invoice</a>
+            <a href="my-orders.html" class="btn-burgundy-pill">Track in My Orders</a>
+            <a href="shop.html" class="btn-outline-velvet">Continue Exploring</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="zivaah-footer-mount"></div>
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>
+

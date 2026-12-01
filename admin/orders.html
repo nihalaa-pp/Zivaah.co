@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Orders | Zivaah Admin</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+  <link rel="stylesheet" href="css/manage.css" />
+</head>
+<body class="manage-body" data-page="orders">
+  <div id="manage-shell-mount"></div>
+  <div id="manage-page-content" style="display:none;">
+    <div class="m-panel">
+      <div class="m-toolbar">
+        <div class="m-filter-pills">
+          <a href="orders.html" class="m-chip-btn">All</a>
+          <a href="orders.html?status=CONFIRMED" class="m-chip-btn">Confirmed</a>
+          <a href="orders.html?status=PACKED" class="m-chip-btn">Packed</a>
+          <a href="orders.html?status=SHIPPED" class="m-chip-btn">Shipped</a>
+          <a href="orders.html?status=DELIVERED" class="m-chip-btn">Delivered</a>
+        </div>
+      </div>
+      <div class="m-table-wrap">
+        <table class="m-table">
+          <thead><tr><th>Order #</th><th>Customer</th><th>Phone &amp; City</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+          <tbody id="orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script src="config.js"></script>
+  <script src="js/admin-api.js"></script>
+  <script src="js/admin-pages.js"></script>
+</body>
+</html>
