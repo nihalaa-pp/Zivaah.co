@@ -57,6 +57,20 @@
       heroCarousel.querySelector('.hero-prev')?.addEventListener('click', () => { goSlide(activeIdx - 1); startAuto(); });
       heroCarousel.querySelector('.hero-next')?.addEventListener('click', () => { goSlide(activeIdx + 1); startAuto(); });
       dots.forEach((d) => d.addEventListener('click', () => { goSlide(Number(d.dataset.target)); startAuto(); }));
+      let heroTouchX = 0;
+      let heroTouchY = 0;
+      heroCarousel.addEventListener('touchstart', (e) => {
+        heroTouchX = e.touches[0].clientX;
+        heroTouchY = e.touches[0].clientY;
+      }, { passive: true });
+      heroCarousel.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - heroTouchX;
+        const dy = e.changedTouches[0].clientY - heroTouchY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          goSlide(activeIdx + (dx < 0 ? 1 : -1));
+          startAuto();
+        }
+      }, { passive: true });
       startAuto();
     }
 
@@ -94,6 +108,8 @@
         indicator.style.transform = `translateX(${btn.offsetLeft}px)`;
       };
       requestAnimationFrame(() => posInd(tabsWrap.querySelector('.tab-btn.is-active')));
+      window.addEventListener('resize', () => posInd(tabsWrap.querySelector('.tab-btn.is-active')), { passive: true });
+      document.fonts?.ready?.then(() => posInd(tabsWrap.querySelector('.tab-btn.is-active')));
       btns.forEach((btn) => btn.addEventListener('click', () => {
         btns.forEach((b) => b.classList.remove('is-active'));
         btn.classList.add('is-active');
@@ -576,19 +592,41 @@
 
   function initAuthPages(mode) {
     if (window.ZivaahStoreState.user) { window.location.href = 'my-orders.html'; return; }
+    // Pre-wake backend if cold while user enters details
+    fetch(`${window.ZivaahAPI.API_BASE}/health/`, { mode: 'cors' }).catch(() => {});
+
     const nextUrl = new URLSearchParams(window.location.search).get('next') || 'my-orders.html';
     const form = document.getElementById('auth-form');
     const errBox = document.getElementById('auth-error');
+    const submitBtn = form?.querySelector('button[type="submit"]');
+    const defaultBtnText = submitBtn ? submitBtn.textContent : 'Continue';
+
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (submitBtn?.disabled) return;
       errBox.style.display = 'none';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = mode === 'login' ? 'Signing In...' : 'Creating Account...';
+      }
+      const slowHintTimer = setTimeout(() => {
+        if (submitBtn && submitBtn.disabled) {
+          submitBtn.textContent = 'Connecting to Zivaah server...';
+        }
+      }, 3500);
       try {
         const payload = Object.fromEntries(new FormData(form));
         const endpoint = mode === 'login' ? '/api/auth/login/' : '/api/auth/register/';
         const res = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+        clearTimeout(slowHintTimer);
         setToken(res.token);
         window.location.href = nextUrl;
       } catch (err) {
+        clearTimeout(slowHintTimer);
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = defaultBtnText;
+        }
         errBox.textContent = err.message;
         errBox.style.display = 'block';
       }

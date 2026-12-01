@@ -9,20 +9,42 @@
   function initLogin() {
     if (A().getToken()) { window.location.href = 'index.html'; return; }
     document.getElementById('store-back-link').href = `${A().STORE_URL}/index.html`;
+    // Pre-wake backend (helps Render free tier spin up while admin types credentials)
+    fetch(`${A().API_BASE}/health/`, { mode: 'cors' }).catch(() => {});
+
     const form = document.getElementById('admin-login-form');
     const err = document.getElementById('admin-login-error');
+    const submitBtn = form?.querySelector('button[type="submit"]');
+    const defaultBtnText = submitBtn ? submitBtn.textContent : 'Sign In to Zivaah Admin';
+
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (submitBtn?.disabled) return;
       err.style.display = 'none';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing In...';
+      }
+      const slowHintTimer = setTimeout(() => {
+        if (submitBtn && submitBtn.disabled) {
+          submitBtn.textContent = 'Waking server, please wait...';
+        }
+      }, 3500);
       try {
         const res = await A().adminFetch('/api/manage/login/', {
           method: 'POST',
           body: JSON.stringify(Object.fromEntries(new FormData(form))),
         });
+        clearTimeout(slowHintTimer);
         A().setToken(res.token);
         A().setUser(res.user);
         window.location.href = 'index.html';
       } catch (e2) {
+        clearTimeout(slowHintTimer);
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = defaultBtnText;
+        }
         err.textContent = e2.message;
         err.style.display = 'block';
       }
