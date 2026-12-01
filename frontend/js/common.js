@@ -168,7 +168,7 @@
                 </svg>
               </a>
 
-              <a href="wishlist.html" class="action-icon-btn" aria-label="Wishlist" title="Saved Dresses">
+              <a href="wishlist.html" id="header-wishlist-link" class="action-icon-btn" aria-label="Wishlist" title="Saved Dresses (Sign in required)">
                 <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.7">
                   <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                 </svg>
@@ -364,6 +364,14 @@
     }
   }
 
+  function redirectToLogin(reason = '', nextTarget = '') {
+    const file = window.location.pathname.split('/').pop() || 'index.html';
+    const current = `${file}${window.location.search}`;
+    const qs = new URLSearchParams({ next: nextTarget || current });
+    if (reason) qs.set('reason', reason);
+    window.location.href = `login.html?${qs.toString()}`;
+  }
+
   function showToast(msg) {
     const tc = document.getElementById("toast-container");
     if (!tc || !msg) return;
@@ -538,7 +546,9 @@
           <div class="total-row grand-total"><span>Estimated Total</span><span>${formatINR(bag.total)}</span></div>
         </div>
         <div class="drawer-cta-stack">
-          <a href="checkout.html" class="btn-gold-shimmer btn-full">Proceed to Checkout</a>
+          ${window.ZivaahStoreState.user
+            ? '<a href="checkout.html" class="btn-gold-shimmer btn-full">Proceed to Checkout</a>'
+            : '<a href="login.html?next=checkout.html&amp;reason=checkout" class="btn-gold-shimmer btn-full">Sign In to Checkout</a>'}
           <a href="bag.html" class="btn-outline-velvet btn-full">View Full Bag</a>
         </div>
       </div>
@@ -940,6 +950,12 @@
       const wb = e.target.closest(".wishlist-btn");
       if (wb) {
         e.preventDefault();
+        if (!window.ZivaahStoreState.user) {
+          sessionStorage.setItem("zivaah_pending_wish", wb.dataset.dressId);
+          showToast("Please sign in to save dresses to your Wishlist.");
+          setTimeout(() => redirectToLogin("wishlist"), 350);
+          return;
+        }
         try {
           const data = await apiFetch("/api/wishlist/toggle/", {
             method: "POST",
@@ -968,6 +984,13 @@
           }
           showToast(data.message);
         } catch (err) {
+          if (err.status === 401) {
+            setToken("");
+            window.ZivaahStoreState.user = null;
+            sessionStorage.setItem("zivaah_pending_wish", wb.dataset.dressId);
+            redirectToLogin("wishlist");
+            return;
+          }
           showToast(err.message);
         }
         return;
@@ -1165,12 +1188,38 @@
       const data = await apiFetch("/api/bootstrap/");
       window.ZivaahStoreState.wishlistIds = new Set(data.wishlist_ids || []);
       window.ZivaahStoreState.user = data.user;
+
+      if (data.user) {
+        const pendingWish = sessionStorage.getItem("zivaah_pending_wish");
+        if (pendingWish) {
+          sessionStorage.removeItem("zivaah_pending_wish");
+          const pid = Number(pendingWish);
+          if (pid && !window.ZivaahStoreState.wishlistIds.has(pid)) {
+            try {
+              const wRes = await apiFetch("/api/wishlist/toggle/", {
+                method: "POST",
+                body: JSON.stringify({ dress_id: pid }),
+              });
+              window.ZivaahStoreState.wishlistIds = new Set(
+                wRes.wishlist_ids || [],
+              );
+              data.wishlist_count = wRes.count;
+              showToast(wRes.message);
+            } catch (_) {}
+          }
+        }
+      }
+
       renderBagDrawer(data.bag);
 
       const wBadge = document.getElementById("header-wishlist-count");
       if (wBadge) {
         wBadge.textContent = data.wishlist_count;
         wBadge.classList.toggle("is-zero", data.wishlist_count === 0);
+      }
+      const wLink = document.getElementById("header-wishlist-link");
+      if (wLink && !data.user) {
+        wLink.href = "login.html?next=wishlist.html&reason=wishlist";
       }
       const acctLink = document.getElementById("header-account-link");
       if (acctLink && data.user) {
@@ -1210,6 +1259,7 @@
   }
 
   window.ZivaahUI = {
+    redirectToLogin,
     showToast,
     observeReveals,
     renderDressCard,

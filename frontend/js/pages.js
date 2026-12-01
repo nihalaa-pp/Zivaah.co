@@ -501,7 +501,9 @@
                 <div><span>Express Shipping</span><span>${bag.shipping_fee === 0 ? 'FREE' : formatINR(bag.shipping_fee)}</span></div>
                 <div class="summary-grand"><span>Total Payable</span><span>${formatINR(bag.total)}</span></div>
               </div>
-              <a href="checkout.html" class="btn-gold-shimmer btn-full">Proceed to Express Checkout</a>
+              ${window.ZivaahStoreState.user
+                ? '<a href="checkout.html" class="btn-gold-shimmer btn-full">Proceed to Express Checkout</a>'
+                : '<a href="login.html?next=checkout.html&amp;reason=checkout" class="btn-gold-shimmer btn-full">Sign In &amp; Checkout</a>'}
               <a href="shop.html" class="btn-outline-velvet btn-full">Continue Browsing</a>
             </aside>
           </div>
@@ -523,24 +525,49 @@
   }
 
   async function initWishlistPage() {
-    const data = await apiFetch('/api/wishlist/');
-    document.getElementById('wishlist-count-heading').textContent = data.count;
-    const mount = document.getElementById('wishlist-grid-mount');
-    if (data.dresses.length) {
-      mount.innerHTML = `<div class="products-grid">${data.dresses.map((d) => UI().renderDressCard(d)).join('')}</div>`;
-      UI().observeReveals(mount);
-    } else {
-      mount.innerHTML = `<div class="empty-catalog-state"><div class="empty-icon">♡</div><h3>No Saved Dresses Yet</h3><p>Tap the heart icon on any dress to save it here.</p><a href="shop.html" class="btn-burgundy-pill">Browse Dresses</a></div>`;
+    if (!window.ZivaahStoreState.user) {
+      UI().redirectToLogin('wishlist', 'wishlist.html');
+      return;
+    }
+    try {
+      const data = await apiFetch('/api/wishlist/');
+      document.getElementById('wishlist-count-heading').textContent = data.count;
+      const mount = document.getElementById('wishlist-grid-mount');
+      if (data.dresses.length) {
+        mount.innerHTML = `<div class="products-grid">${data.dresses.map((d) => UI().renderDressCard(d)).join('')}</div>`;
+        UI().observeReveals(mount);
+      } else {
+        mount.innerHTML = `<div class="empty-catalog-state"><div class="empty-icon">♡</div><h3>No Saved Dresses Yet</h3><p>Tap the heart icon on any dress to save it here.</p><a href="shop.html" class="btn-burgundy-pill">Browse Dresses</a></div>`;
+      }
+    } catch (e) {
+      if (e.status === 401) {
+        setToken('');
+        UI().redirectToLogin('wishlist', 'wishlist.html');
+      } else {
+        UI().showToast(e.message);
+      }
     }
   }
 
   async function initCheckoutPage() {
-    const data = await apiFetch('/api/checkout/summary/');
+    if (!window.ZivaahStoreState.user) {
+      UI().redirectToLogin('checkout', 'checkout.html');
+      return;
+    }
+    let data;
+    try {
+      data = await apiFetch('/api/checkout/summary/');
+    } catch (e) {
+      if (e.status === 401) {
+        setToken('');
+        UI().redirectToLogin('checkout', 'checkout.html');
+      } else {
+        UI().showToast(e.message);
+      }
+      return;
+    }
     if (data.bag.item_count === 0) { window.location.href = 'shop.html'; return; }
 
-    if (!window.ZivaahStoreState.user) {
-      document.getElementById('checkout-signin-banner').style.display = 'block';
-    }
     const form = document.getElementById('checkout-form');
     const ini = data.initial || {};
     ['full_name', 'email', 'phone', 'address_line', 'city', 'state', 'pincode'].forEach((k) => {
@@ -591,11 +618,32 @@
   }
 
   function initAuthPages(mode) {
-    if (window.ZivaahStoreState.user) { window.location.href = 'my-orders.html'; return; }
+    const params = new URLSearchParams(window.location.search);
+    const rawNext = params.get('next') || 'my-orders.html';
+    const nextUrl = /^([a-z]+:|\/\/)/i.test(rawNext) ? 'my-orders.html' : rawNext;
+    const reason = params.get('reason') || '';
+
+    if (window.ZivaahStoreState.user) { window.location.href = nextUrl; return; }
     // Pre-wake backend if cold while user enters details
     fetch(`${window.ZivaahAPI.API_BASE}/health/`, { mode: 'cors' }).catch(() => {});
 
-    const nextUrl = new URLSearchParams(window.location.search).get('next') || 'my-orders.html';
+    const notice = document.getElementById('auth-notice');
+    if (notice && reason) {
+      notice.textContent = reason === 'wishlist'
+        ? 'Sign in or create a free account to save dresses to your personal Wishlist.'
+        : 'Sign in or create an account to complete checkout — items in your bag are preserved!';
+      notice.style.display = 'block';
+    }
+    const switchLink = document.querySelector('.auth-switch a');
+    if (switchLink) {
+      const targetPage = mode === 'login' ? 'register.html' : 'login.html';
+      const qs = new URLSearchParams();
+      if (params.get('next')) qs.set('next', nextUrl);
+      if (reason) qs.set('reason', reason);
+      const qStr = qs.toString();
+      switchLink.href = qStr ? `${targetPage}?${qStr}` : targetPage;
+    }
+
     const form = document.getElementById('auth-form');
     const errBox = document.getElementById('auth-error');
     const submitBtn = form?.querySelector('button[type="submit"]');

@@ -70,23 +70,27 @@ class ZivaahDecoupledBackendTests(TestCase):
     def test_customer_auth_bag_checkout_pdf_invoice_and_chatbot(self):
         sk = 'guest-session-abc'
         dress = Dress.objects.get(slug='anya-maroon-pocketed-work-dress')
+        second_dress = Dress.objects.filter(is_active=True).exclude(id=dress.id).first()
 
-        # Guest wishlist & bag using X-Zivaah-Session header
-        w = self.client.post(
+        # 1. Guest Wishlist is blocked (401 auth required)
+        w_guest = self.client.post(
             '/api/wishlist/toggle/',
             data=json.dumps({'dress_id': dress.id}),
             content_type='application/json',
             HTTP_X_ZIVAAH_SESSION=sk,
         )
-        self.assertTrue(w.json()['wishlisted'])
-        self.assertEqual(WishlistItem.objects.filter(session_key=sk).count(), 1)
+        self.assertEqual(w_guest.status_code, 401)
+        self.assertTrue(w_guest.json()['auth_required'])
+        self.assertEqual(self.client.get('/api/wishlist/', HTTP_X_ZIVAAH_SESSION=sk).status_code, 401)
 
+        # 2. Guest Bag add & promo work cleanly
         bag_add = self.client.post(
             '/api/bag/add/',
             data=json.dumps({'dress_id': dress.id, 'size': 'M', 'quantity': 1}),
             content_type='application/json',
             HTTP_X_ZIVAAH_SESSION=sk,
         )
+        self.assertEqual(bag_add.status_code, 200)
         self.assertEqual(bag_add.json()['bag']['item_count'], 1)
 
         promo = self.client.post(
@@ -97,7 +101,29 @@ class ZivaahDecoupledBackendTests(TestCase):
         )
         self.assertGreater(promo.json()['bag']['discount_amount'], 0)
 
-        # Register customer
+        # 3. Guest Checkout is blocked (401 auth required)
+        self.assertEqual(
+            self.client.get('/api/checkout/summary/', HTTP_X_ZIVAAH_SESSION=sk).status_code,
+            401,
+        )
+        co_guest = self.client.post(
+            '/api/checkout/',
+            data=json.dumps({
+                'full_name': 'Sneha Menon',
+                'email': 'sneha@example.com',
+                'phone': '9847012345',
+                'address_line': '22 MG Road',
+                'city': 'Kochi',
+                'state': 'Kerala',
+                'pincode': '682016',
+            }),
+            content_type='application/json',
+            HTTP_X_ZIVAAH_SESSION=sk,
+        )
+        self.assertEqual(co_guest.status_code, 401)
+        self.assertTrue(co_guest.json()['auth_required'])
+
+        # 4. Register customer merges guest bag + promo into account Cart
         reg = self.client.post(
             '/api/auth/register/',
             data=json.dumps({
@@ -112,8 +138,34 @@ class ZivaahDecoupledBackendTests(TestCase):
         )
         self.assertEqual(reg.status_code, 200)
         token = reg.json()['token']
+        self.assertEqual(reg.json()['bag']['item_count'], 1)
+        self.assertEqual(reg.json()['bag']['promo_code'], 'WORKWEAR20')
+        self.assertFalse(Cart.objects.filter(session_key=sk).exists())
 
-        # Checkout with Bearer Token + Session Header
+        # Cross-device bag sync via Bearer token only
+        other_dev_bag = self.client.get(
+            '/api/bag/',
+            HTTP_X_ZIVAAH_SESSION='other-device-session',
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(other_dev_bag.json()['bag']['item_count'], 1)
+
+        # 5. Authenticated Wishlist works & syncs by user
+        w_auth = self.client.post(
+            '/api/wishlist/toggle/',
+            data=json.dumps({'dress_id': dress.id}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(w_auth.status_code, 200)
+        self.assertTrue(w_auth.json()['wishlisted'])
+        self.assertEqual(WishlistItem.objects.filter(user__email='sneha@example.com').count(), 1)
+        self.assertEqual(
+            self.client.get('/api/wishlist/', HTTP_AUTHORIZATION=f'Bearer {token}').json()['count'],
+            1,
+        )
+
+        # 6. Checkout with Bearer Token succeeds and clears user Cart
         co = self.client.post(
             '/api/checkout/',
             data=json.dumps({
@@ -132,7 +184,24 @@ class ZivaahDecoupledBackendTests(TestCase):
         )
         self.assertEqual(co.status_code, 200)
         order_no = co.json()['order_number']
-        self.assertEqual(Cart.objects.get(session_key=sk).items.count(), 0)
+        self.assertEqual(Cart.objects.get(user__email='sneha@example.com').items.count(), 0)
+
+        # 7. Returning login merges new guest bag items cleanly
+        guest_sk2 = 'guest-session-second'
+        self.client.post(
+            '/api/bag/add/',
+            data=json.dumps({'dress_id': second_dress.id, 'size': 'L', 'quantity': 2}),
+            content_type='application/json',
+            HTTP_X_ZIVAAH_SESSION=guest_sk2,
+        )
+        login_res = self.client.post(
+            '/api/auth/login/',
+            data=json.dumps({'username': 'sneha@example.com', 'password': 'password123'}),
+            content_type='application/json',
+            HTTP_X_ZIVAAH_SESSION=guest_sk2,
+        )
+        self.assertEqual(login_res.status_code, 200)
+        self.assertEqual(login_res.json()['bag']['item_count'], 2)
 
         # My Orders API
         my_orders = self.client.get('/api/account/orders/', HTTP_AUTHORIZATION=f'Bearer {token}')

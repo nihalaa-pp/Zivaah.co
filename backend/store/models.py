@@ -263,13 +263,22 @@ class Cart(models.Model):
         'CASUAL10': Decimal('0.10'),
     }
 
-    session_key = models.CharField(max_length=64, unique=True, db_index=True)
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='bag',
+    )
+    session_key = models.CharField(max_length=64, unique=True, null=True, blank=True, db_index=True)
     promo_code = models.CharField(max_length=30, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f'Bag ({self.session_key[:8]})'
+        if self.user_id:
+            return f'Bag (user:{self.user_id})'
+        return f'Bag ({(self.session_key or "")[:8]})'
 
     @property
     def item_count(self):
@@ -333,12 +342,25 @@ class CartItem(models.Model):
 
 
 class WishlistItem(models.Model):
-    session_key = models.CharField(max_length=64, db_index=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='wishlist_items',
+    )
+    session_key = models.CharField(max_length=64, blank=True, default='', db_index=True)
     dress = models.ForeignKey(Dress, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ('session_key', 'dress')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'dress'],
+                condition=models.Q(user__isnull=False),
+                name='uniq_wishlist_user_dress',
+            ),
+        ]
         ordering = ['-created_at']
 
 

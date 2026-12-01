@@ -247,13 +247,58 @@ def serialize_order(request, o):
     }
 
 
-def _session_meta(request):
+def _merge_guest_state_to_user(sk, user):
+    if not user:
+        return None
+    user_cart, _ = Cart.objects.get_or_create(user=user, defaults={'session_key': None})
+    if sk:
+        guest_cart = Cart.objects.filter(session_key=sk, user__isnull=True).first()
+        if guest_cart:
+            for g_item in guest_cart.items.select_related('dress'):
+                existing = CartItem.objects.filter(
+                    cart=user_cart, dress=g_item.dress, size=g_item.size
+                ).first()
+                if existing:
+                    existing.quantity = min(10, existing.quantity + g_item.quantity)
+                    existing.save(update_fields=['quantity'])
+                else:
+                    CartItem.objects.create(
+                        cart=user_cart,
+                        dress=g_item.dress,
+                        size=g_item.size,
+                        quantity=g_item.quantity,
+                    )
+            if guest_cart.promo_code and not user_cart.promo_code:
+                user_cart.promo_code = guest_cart.promo_code
+                user_cart.save(update_fields=['promo_code'])
+            guest_cart.delete()
+
+        legacy_wishes = list(WishlistItem.objects.filter(session_key=sk, user__isnull=True))
+        for lw in legacy_wishes:
+            WishlistItem.objects.get_or_create(user=user, dress=lw.dress)
+            lw.delete()
+
+        Order.objects.filter(session_key=sk, user__isnull=True).update(user=user)
+    return user_cart
+
+
+def _get_active_cart(request):
     sk = get_session_key(request)
-    cart, _ = Cart.objects.get_or_create(session_key=sk)
-    wish_ids = list(
-        WishlistItem.objects.filter(session_key=sk).values_list('dress_id', flat=True)
-    )
     user = get_token_user(request)
+    if user:
+        cart = _merge_guest_state_to_user(sk, user)
+    else:
+        cart, _ = Cart.objects.get_or_create(session_key=sk, user__isnull=True)
+    return sk, cart, user
+
+
+def _session_meta(request):
+    sk, cart, user = _get_active_cart(request)
+    wish_ids = (
+        list(WishlistItem.objects.filter(user=user).values_list('dress_id', flat=True))
+        if user
+        else []
+    )
     return sk, cart, wish_ids, user
 
 
@@ -557,8 +602,7 @@ def search_suggest_api(request):
 
 @require_GET
 def bag_api(request):
-    sk = get_session_key(request)
-    cart, _ = Cart.objects.get_or_create(session_key=sk)
+    _, cart, _ = _get_active_cart(request)
     recommended = Dress.objects.filter(is_active=True, is_trending=True).prefetch_related('variants', 'reels')[:4]
     return JsonResponse({
         'ok': True,
@@ -578,8 +622,7 @@ def bag_add_api(request):
     except (TypeError, ValueError):
         quantity = 1
     dress = get_object_or_404(Dress, id=dress_id, is_active=True)
-    sk = get_session_key(request)
-    cart, _ = Cart.objects.get_or_create(session_key=sk)
+    _, cart, _ = _get_active_cart(request)
     item, created = CartItem.objects.get_or_create(
         cart=cart, dress=dress, size=size, defaults={'quantity': quantity}
     )
@@ -597,8 +640,7 @@ def bag_add_api(request):
 @require_POST
 def bag_update_api(request):
     data = parse_body(request)
-    sk = get_session_key(request)
-    cart, _ = Cart.objects.get_or_create(session_key=sk)
+    _, cart, _ = _get_active_cart(request)
     item = get_object_or_404(CartItem, id=data.get('item_id'), cart=cart)
     action = data.get('action', 'set')
     if action == 'remove':
@@ -633,8 +675,7 @@ def bag_update_api(request):
 def bag_promo_api(request):
     data = parse_body(request)
     code = (data.get('promo_code') or '').strip().upper()
-    sk = get_session_key(request)
-    cart, _ = Cart.objects.get_or_create(session_key=sk)
+    _, cart, _ = _get_active_cart(request)
     if not code:
         cart.promo_code = ''
         cart.save(update_fields=['promo_code'])
@@ -657,8 +698,13 @@ def bag_promo_api(request):
 
 @require_GET
 def wishlist_api(request):
-    sk = get_session_key(request)
-    items = WishlistItem.objects.filter(session_key=sk).select_related('dress', 'dress__category')
+    user = get_token_user(request)
+    if not user:
+        return JsonResponse(
+            {'ok': False, 'auth_required': True, 'message': 'Please sign in to view your Wishlist.'},
+            status=401,
+        )
+    items = WishlistItem.objects.filter(user=user).select_related('dress', 'dress__category')
     dresses = [serialize_dress_card(request, item.dress) for item in items if item.dress.is_active]
     return JsonResponse({'ok': True, 'dresses': dresses, 'count': len(dresses)})
 
@@ -666,47 +712,57 @@ def wishlist_api(request):
 @csrf_exempt
 @require_POST
 def wishlist_toggle_api(request):
+    user = get_token_user(request)
+    if not user:
+        return JsonResponse(
+            {'ok': False, 'auth_required': True, 'message': 'Please sign in to save items to your Wishlist.'},
+            status=401,
+        )
     data = parse_body(request)
     dress = get_object_or_404(Dress, id=data.get('dress_id'), is_active=True)
-    sk = get_session_key(request)
-    existing = WishlistItem.objects.filter(session_key=sk, dress=dress).first()
+    existing = WishlistItem.objects.filter(user=user, dress=dress).first()
     if existing:
         existing.delete()
         wishlisted = False
         msg = f'Removed {dress.name} from Wishlist.'
     else:
-        WishlistItem.objects.create(session_key=sk, dress=dress)
+        WishlistItem.objects.create(user=user, dress=dress)
         wishlisted = True
         msg = f'Saved {dress.name} to Wishlist.'
-    ids = list(WishlistItem.objects.filter(session_key=sk).values_list('dress_id', flat=True))
+    ids = list(WishlistItem.objects.filter(user=user).values_list('dress_id', flat=True))
     return JsonResponse({'ok': True, 'wishlisted': wishlisted, 'count': len(ids), 'wishlist_ids': ids, 'message': msg})
 
 
 @require_GET
 def checkout_summary_api(request):
-    sk = get_session_key(request)
-    cart, _ = Cart.objects.get_or_create(session_key=sk)
-    user = get_token_user(request)
-    initial = {}
-    if user:
-        profile, _ = CustomerProfile.objects.get_or_create(user=user)
-        initial = {
-            'full_name': user.get_full_name() or user.username,
-            'email': user.email,
-            'phone': profile.phone,
-            'address_line': profile.address_line,
-            'city': profile.city,
-            'state': profile.state,
-            'pincode': profile.pincode,
-        }
+    sk, cart, user = _get_active_cart(request)
+    if not user:
+        return JsonResponse(
+            {'ok': False, 'auth_required': True, 'message': 'Please sign in to proceed to checkout.'},
+            status=401,
+        )
+    profile, _ = CustomerProfile.objects.get_or_create(user=user)
+    initial = {
+        'full_name': user.get_full_name() or user.username,
+        'email': user.email,
+        'phone': profile.phone,
+        'address_line': profile.address_line,
+        'city': profile.city,
+        'state': profile.state,
+        'pincode': profile.pincode,
+    }
     return JsonResponse({'ok': True, 'bag': serialize_cart(request, cart), 'initial': initial})
 
 
 @csrf_exempt
 @require_POST
 def checkout_submit_api(request):
-    sk = get_session_key(request)
-    cart, _ = Cart.objects.get_or_create(session_key=sk)
+    sk, cart, user = _get_active_cart(request)
+    if not user:
+        return JsonResponse(
+            {'ok': False, 'auth_required': True, 'message': 'Please sign in to place your order.'},
+            status=401,
+        )
     if cart.item_count == 0:
         return JsonResponse({'ok': False, 'message': 'Your shopping bag is empty.'}, status=400)
 
@@ -723,7 +779,6 @@ def checkout_submit_api(request):
     if not all([full_name, email, phone, address_line, city, state, pincode]):
         return JsonResponse({'ok': False, 'message': 'Please fill in all delivery fields.'}, status=400)
 
-    user = get_token_user(request)
     order = Order.objects.create(
         user=user,
         session_key=sk,
@@ -820,11 +875,11 @@ def auth_login_api(request):
         return JsonResponse({'ok': False, 'message': 'Invalid email/username or password.'}, status=401)
 
     token = AuthToken.objects.create(user=user)
-    if sk:
-        Order.objects.filter(session_key=sk, user__isnull=True).update(user=user)
+    merged_cart = _merge_guest_state_to_user(sk, user)
     return JsonResponse({
         'ok': True,
         'token': token.key,
+        'bag': serialize_cart(request, merged_cart),
         'user': {
             'id': user.id,
             'username': user.username,
@@ -866,12 +921,12 @@ def auth_register_api(request):
     CustomerProfile.objects.create(user=user, phone=phone)
     token = AuthToken.objects.create(user=user)
     sk = get_session_key(request)
-    if sk:
-        Order.objects.filter(session_key=sk, user__isnull=True).update(user=user)
+    merged_cart = _merge_guest_state_to_user(sk, user)
 
     return JsonResponse({
         'ok': True,
         'token': token.key,
+        'bag': serialize_cart(request, merged_cart),
         'user': {
             'id': user.id,
             'username': user.username,
