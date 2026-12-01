@@ -7,9 +7,10 @@ from django.db.models import Avg, F, Q
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .invoice import generate_order_invoice_pdf
+from .notifications import dispatch_login_welcome_offers, dispatch_newsletter_welcome, resolve_store_url
 from .models import (
     AuthToken,
     Cart,
@@ -876,10 +877,14 @@ def auth_login_api(request):
 
     token = AuthToken.objects.create(user=user)
     merged_cart = _merge_guest_state_to_user(sk, user)
+    offer_dispatched = dispatch_login_welcome_offers(
+        user, resolve_store_url(request), trigger='LOGIN'
+    )
     return JsonResponse({
         'ok': True,
         'token': token.key,
         'bag': serialize_cart(request, merged_cart),
+        'offer_dispatched': offer_dispatched,
         'user': {
             'id': user.id,
             'username': user.username,
@@ -918,15 +923,25 @@ def auth_register_api(request):
         first_name=parts[0],
         last_name=parts[1] if len(parts) > 1 else '',
     )
-    CustomerProfile.objects.create(user=user, phone=phone)
+    raw_opt = data.get('offers_opt_in', True)
+    offers_opt_in = (
+        raw_opt.lower() not in ('false', '0', 'no', 'off')
+        if isinstance(raw_opt, str)
+        else bool(raw_opt)
+    )
+    CustomerProfile.objects.create(user=user, phone=phone, offers_opt_in=offers_opt_in)
     token = AuthToken.objects.create(user=user)
     sk = get_session_key(request)
     merged_cart = _merge_guest_state_to_user(sk, user)
+    offer_dispatched = dispatch_login_welcome_offers(
+        user, resolve_store_url(request), trigger='WELCOME', force=True
+    )
 
     return JsonResponse({
         'ok': True,
         'token': token.key,
         'bag': serialize_cart(request, merged_cart),
+        'offer_dispatched': offer_dispatched,
         'user': {
             'id': user.id,
             'username': user.username,
@@ -951,6 +966,7 @@ def my_orders_api(request):
     user = get_token_user(request)
     if not user:
         return JsonResponse({'ok': False, 'message': 'Authentication required.'}, status=401)
+    profile, _ = CustomerProfile.objects.get_or_create(user=user)
     sk = get_session_key(request)
     orders_qs = Order.objects.filter(Q(user=user) | Q(email__iexact=user.email))
     if sk:
@@ -958,8 +974,47 @@ def my_orders_api(request):
     orders = orders_qs.distinct().prefetch_related('items__dress')
     return JsonResponse({
         'ok': True,
-        'user': {'full_name': user.get_full_name() or user.username, 'email': user.email},
+        'user': {
+            'full_name': user.get_full_name() or user.username,
+            'email': user.email,
+            'phone': profile.phone,
+            'offers_opt_in': profile.offers_opt_in,
+        },
         'orders': [serialize_order(request, o) for o in orders],
+    })
+
+
+@csrf_exempt
+@require_http_methods(['GET', 'POST'])
+def account_preferences_api(request):
+    user = get_token_user(request)
+    if not user:
+        return JsonResponse({'ok': False, 'message': 'Authentication required.'}, status=401)
+    profile, _ = CustomerProfile.objects.get_or_create(user=user)
+    if request.method == 'POST':
+        data = parse_body(request)
+        if 'phone' in data:
+            profile.phone = (data.get('phone') or '').strip()[:20]
+        if 'offers_opt_in' in data:
+            raw_opt = data.get('offers_opt_in')
+            profile.offers_opt_in = (
+                raw_opt.lower() not in ('false', '0', 'no', 'off')
+                if isinstance(raw_opt, str)
+                else bool(raw_opt)
+            )
+        profile.save()
+        if profile.offers_opt_in and not profile.last_offer_sent_at:
+            dispatch_login_welcome_offers(user, resolve_store_url(request), trigger='WELCOME', force=True)
+        return JsonResponse({
+            'ok': True,
+            'message': 'Saved WhatsApp & Email offer preferences.',
+            'phone': profile.phone,
+            'offers_opt_in': profile.offers_opt_in,
+        })
+    return JsonResponse({
+        'ok': True,
+        'phone': profile.phone,
+        'offers_opt_in': profile.offers_opt_in,
     })
 
 
@@ -971,6 +1026,8 @@ def newsletter_api(request):
     if not email or '@' not in email:
         return JsonResponse({'ok': False, 'message': 'Please enter a valid email address.'}, status=400)
     _, created = NewsletterSubscriber.objects.get_or_create(email=email)
+    if created:
+        dispatch_newsletter_welcome(email, resolve_store_url(request))
     msg = (
         'Welcome to Zivaah! Use code ZIVAAH15 for 15% off your first workwear or casual dress.'
         if created

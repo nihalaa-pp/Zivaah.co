@@ -438,10 +438,46 @@ class CustomerProfile(models.Model):
     city = models.CharField(max_length=80, blank=True)
     state = models.CharField(max_length=80, blank=True)
     pincode = models.CharField(max_length=12, blank=True)
+    offers_opt_in = models.BooleanField(default=True)
+    last_offer_sent_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f'{self.user.username} profile'
+
+
+class OfferNotificationLog(models.Model):
+    CHANNEL_CHOICES = [
+        ('EMAIL', 'Email'),
+        ('WHATSAPP', 'WhatsApp'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='offer_logs',
+    )
+    recipient_name = models.CharField(max_length=140, blank=True)
+    recipient_email = models.EmailField(blank=True)
+    recipient_phone = models.CharField(max_length=30, blank=True)
+    channel = models.CharField(max_length=16, choices=CHANNEL_CHOICES)
+    trigger = models.CharField(max_length=32, default='LOGIN')
+    subject = models.CharField(max_length=180)
+    message_preview = models.TextField()
+    promo_code = models.CharField(max_length=30, blank=True)
+    status = models.CharField(max_length=20, default='PENDING')
+    provider = models.CharField(max_length=40, blank=True)
+    error_detail = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        target = self.recipient_email or self.recipient_phone or self.recipient_name
+        return f'{self.channel} ({self.status}) -> {target}'
 
 
 class AuthToken(models.Model):

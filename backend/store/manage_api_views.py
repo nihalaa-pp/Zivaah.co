@@ -25,12 +25,23 @@ from .models import (
     AuthToken,
     Category,
     Collection,
+    CustomerProfile,
     Dress,
     DressGalleryImage,
     DressReel,
     DressVariant,
     HeroBanner,
+    NewsletterSubscriber,
+    OfferNotificationLog,
     Order,
+)
+from .notifications import (
+    build_offer_copy,
+    build_whatsapp_link,
+    dispatch_campaign_broadcast,
+    get_notification_channel_status,
+    normalize_whatsapp_number,
+    resolve_store_url,
 )
 
 
@@ -488,4 +499,104 @@ def manage_order_detail_api(request, pk):
         return JsonResponse({'ok': False, 'message': 'Invalid status.'}, status=400)
 
     return JsonResponse({'ok': True, 'order': serialize_order(request, order), 'statuses': statuses})
+
+
+def _collect_offer_recipients():
+    recipients = []
+    seen_emails = set()
+    profiles = CustomerProfile.objects.select_related('user').filter(
+        user__is_active=True, user__is_staff=False, offers_opt_in=True
+    )
+    for prof in profiles:
+        u = prof.user
+        em = (u.email or '').strip().lower()
+        if em:
+            seen_emails.add(em)
+        recipients.append({
+            'user_id': u.id,
+            'name': u.get_full_name() or u.username,
+            'email': u.email,
+            'phone': prof.phone,
+            'source': 'Registered Customer',
+        })
+    for sub in NewsletterSubscriber.objects.all():
+        em = sub.email.strip().lower()
+        if em not in seen_emails:
+            seen_emails.add(em)
+            recipients.append({
+                'user_id': None,
+                'name': 'VIP Subscriber',
+                'email': sub.email,
+                'phone': '',
+                'source': 'Newsletter',
+            })
+    return recipients
+
+
+@csrf_exempt
+@require_http_methods(['GET', 'POST'])
+@admin_token_required
+def manage_campaigns_api(request):
+    store_url = resolve_store_url(request)
+    if request.method == 'POST':
+        data = parse_body(request)
+        subject = (data.get('subject') or 'Zivaah Exclusive Offer — Up to 20% Off').strip()
+        headline = (data.get('headline') or subject).strip()
+        body_text = (data.get('message') or 'Shop breathable workwear and everyday casual dresses with your exclusive promo code.').strip()
+        promo_code = (data.get('promo_code') or 'WORKWEAR20').strip().upper()
+        channels = []
+        if data.get('send_email', True):
+            channels.append('EMAIL')
+        if data.get('send_whatsapp', True):
+            channels.append('WHATSAPP')
+        if not channels:
+            return JsonResponse({'ok': False, 'message': 'Select at least Email or WhatsApp.'}, status=400)
+
+        targets = _collect_offer_recipients()
+        if not targets:
+            return JsonResponse({'ok': False, 'message': 'No opted-in customers or subscribers yet.'}, status=400)
+
+        dispatch_campaign_broadcast(
+            targets, subject, headline, body_text, promo_code, store_url, tuple(channels)
+        )
+        return JsonResponse({
+            'ok': True,
+            'message': f'Queued offer campaign across {len(targets)} recipient(s) via {", ".join(channels)}.',
+            'recipient_count': len(targets),
+        })
+
+    recipients = _collect_offer_recipients()
+    sample_wa, _ = build_offer_copy(
+        'Patron',
+        'Zivaah Workwear Privilege — Extra Savings Today',
+        'Enjoy up to 20% off our tailored midis, shirt dresses, and wrap styles with code WORKWEAR20.',
+        'WORKWEAR20',
+        store_url,
+    )
+    for r in recipients:
+        r['has_whatsapp'] = bool(normalize_whatsapp_number(r['phone']))
+        r['wa_link'] = build_whatsapp_link(r['phone'], sample_wa) if r['has_whatsapp'] else ''
+
+    logs = [
+        {
+            'id': log.id,
+            'channel': log.channel,
+            'trigger': log.trigger,
+            'recipient': log.recipient_email or log.recipient_phone or log.recipient_name,
+            'recipient_name': log.recipient_name,
+            'subject': log.subject,
+            'promo_code': log.promo_code,
+            'status': log.status,
+            'provider': log.provider,
+            'error_detail': log.error_detail,
+            'created_at': log.created_at.strftime('%b %d, %I:%M %p'),
+        }
+        for log in OfferNotificationLog.objects.all()[:30]
+    ]
+    return JsonResponse({
+        'ok': True,
+        'channel_status': get_notification_channel_status(),
+        'recipients': recipients,
+        'logs': logs,
+    })
 

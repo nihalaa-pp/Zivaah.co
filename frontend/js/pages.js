@@ -664,6 +664,9 @@
       }, 3500);
       try {
         const payload = Object.fromEntries(new FormData(form));
+        if (mode === 'register') {
+          payload.offers_opt_in = Boolean(form.elements.offers_opt_in?.checked);
+        }
         const endpoint = mode === 'login' ? '/api/auth/login/' : '/api/auth/register/';
         const res = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify(payload) });
         clearTimeout(slowHintTimer);
@@ -692,6 +695,46 @@
         setToken('');
         window.location.href = 'index.html';
       });
+
+      const prefsMount = document.getElementById('mo-prefs-mount');
+      if (prefsMount) {
+        prefsMount.innerHTML = `
+          <form id="mo-prefs-form" class="mo-prefs-card">
+            <div class="mo-prefs-copy">
+              <span class="eyebrow-burgundy">OFFER ALERTS &amp; VIP DROPS</span>
+              <h3>WhatsApp &amp; Email Privileges</h3>
+              <p class="muted">Receive early flash deals, festive drops, and promo codes like <strong>ZIVAAH15</strong> &amp; <strong>WORKWEAR20</strong>.</p>
+            </div>
+            <div class="mo-prefs-controls">
+              <div class="field-group">
+                <label>WhatsApp / Mobile Number</label>
+                <input type="tel" name="phone" value="${escapeHtml(res.user.phone || '')}" placeholder="+91 98765 43210" />
+              </div>
+              <label class="auth-optin-row">
+                <input type="checkbox" name="offers_opt_in" ${res.user.offers_opt_in ? 'checked' : ''} />
+                <span>Send offers via WhatsApp &amp; Email</span>
+              </label>
+              <button type="submit" class="btn-burgundy-pill m-btn-sm">Save Alert Settings</button>
+            </div>
+          </form>
+        `;
+        document.getElementById('mo-prefs-form')?.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          const pf = ev.currentTarget;
+          try {
+            const upd = await apiFetch('/api/account/preferences/', {
+              method: 'POST',
+              body: JSON.stringify({
+                phone: pf.elements.phone.value,
+                offers_opt_in: pf.elements.offers_opt_in.checked,
+              }),
+            });
+            UI().showToast(upd.message);
+          } catch (err) {
+            UI().showToast(err.message);
+          }
+        });
+      }
 
       const mount = document.getElementById('mo-orders-mount');
       if (!res.orders.length) {

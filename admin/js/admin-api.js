@@ -121,6 +121,7 @@
             <a href="categories.html" class="m-nav-link ${activeNav === "categories" ? "is-active" : ""}"><span>✦</span> Categories &amp; Edits</a>
             <a href="banners.html" class="m-nav-link ${activeNav === "banners" ? "is-active" : ""}"><span>▣</span> Hero Banners</a>
             <a href="orders.html" class="m-nav-link ${activeNav === "orders" ? "is-active" : ""}"><span>✧</span> Customer Orders</a>
+            <a href="campaigns.html" class="m-nav-link ${activeNav === "campaigns" ? "is-active" : ""}"><span>✉</span> Offers &amp; Alerts</a>
           </nav>
           <div class="manage-sidebar-footer">
             <a href="${escapeHtml(STORE_URL)}/index.html" target="_blank" class="m-store-btn">View Live Store ↗</a>

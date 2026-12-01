@@ -22,11 +22,12 @@
           <form id="auth-form" class="auth-form">
             <div class="field-group"><label>Full Name *</label><input type="text" name="full_name" required placeholder="e.g. Ananya Sharma" /></div>
             <div class="field-group"><label>Email Address *</label><input type="email" name="email" required placeholder="ananya@example.com" /></div>
-            <div class="field-group"><label>Phone Number</label><input type="tel" name="phone" placeholder="+91 98765 43210" /></div>
+            <div class="field-group"><label>WhatsApp / Mobile Number (for Offer Alerts)</label><input type="tel" name="phone" placeholder="+91 98765 43210" /></div>
             <div class="form-grid-2">
               <div class="field-group"><label>Password *</label><input type="password" name="password" required minlength="6" placeholder="Min 6 chars" /></div>
               <div class="field-group"><label>Confirm Password *</label><input type="password" name="confirm_password" required minlength="6" placeholder="Repeat" /></div>
             </div>
+            <label class="auth-optin-row"><input type="checkbox" name="offers_opt_in" checked /><span>Send me exclusive Zivaah offers, flash deals &amp; promo codes on WhatsApp &amp; Email</span></label>
             <button type="submit" class="btn-gold-shimmer btn-full">Create Zivaah Account</button>
           </form>
           <div class="auth-switch">Already have an account? <a href="login.html">Sign In →</a></div>

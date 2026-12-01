@@ -35,6 +35,7 @@ urlpatterns = [
     path('api/auth/register/', api_views.auth_register_api, name='auth_register_api'),
     path('api/auth/logout/', api_views.auth_logout_api, name='auth_logout_api'),
     path('api/account/orders/', api_views.my_orders_api, name='my_orders_api'),
+    path('api/account/preferences/', api_views.account_preferences_api, name='account_preferences_api'),
 
     # Chatbot & Newsletter
     path('api/chatbot/', api_views.chatbot_api, name='chatbot_api'),
@@ -55,4 +56,5 @@ urlpatterns = [
     path('api/manage/banners/<int:pk>/', manage_api_views.manage_banner_action_api, name='manage_banner_action_api'),
     path('api/manage/orders/', manage_api_views.manage_orders_api, name='manage_orders_api'),
     path('api/manage/orders/<int:pk>/', manage_api_views.manage_order_detail_api, name='manage_order_detail_api'),
+    path('api/manage/campaigns/', manage_api_views.manage_campaigns_api, name='manage_campaigns_api'),
 ]

@@ -458,6 +458,67 @@
     });
   }
 
+  async function initCampaigns() {
+    A().renderShell('campaigns', 'Offers, WhatsApp & Email Alerts');
+    const load = async () => {
+      const res = await A().adminFetch('/api/manage/campaigns/');
+      const st = res.channel_status;
+      document.getElementById('camp-channel-badges').innerHTML = `
+        <span class="m-status ${st.email_configured ? 'is-on' : 'm-status-confirmed'}">Email: ${A().escapeHtml(st.email_provider)}</span>
+        <span class="m-status ${st.whatsapp_configured ? 'is-on' : 'm-status-shipped'}">WhatsApp: ${A().escapeHtml(st.whatsapp_provider)}</span>
+      `;
+      document.getElementById('camp-rec-count').textContent = res.recipients.length;
+      document.getElementById('camp-recipients').innerHTML = res.recipients.map((r) => `
+        <div class="m-mini-row">
+          <div class="m-mini-info">
+            <strong>${A().escapeHtml(r.name)} <small class="muted">(${A().escapeHtml(r.source)})</small></strong>
+            <span>${A().escapeHtml(r.email || 'No email')}${r.phone ? ` &bull; WhatsApp: ${A().escapeHtml(r.phone)}` : ''}</span>
+          </div>
+          ${r.has_whatsapp ? `<a href="${A().escapeHtml(r.wa_link)}" target="_blank" class="m-chip-btn m-chip-gold">Send WhatsApp ↗</a>` : '<span class="m-tag">Email Only</span>'}
+        </div>
+      `).join('') || '<p class="muted">No customer subscribers yet.</p>';
+
+      document.getElementById('camp-logs-tbody').innerHTML = res.logs.map((l) => `
+        <tr>
+          <td><span class="m-tag ${l.channel === 'WHATSAPP' ? 'm-tag-gold' : ''}">${A().escapeHtml(l.channel)}</span></td>
+          <td>${A().escapeHtml(l.trigger)}</td>
+          <td><strong>${A().escapeHtml(l.recipient_name)}</strong><div class="muted">${A().escapeHtml(l.recipient)}</div></td>
+          <td><code>${A().escapeHtml(l.promo_code || '-')}</code></td>
+          <td><span class="m-status ${l.status === 'SENT' ? 'm-status-delivered' : (l.status === 'FAILED' ? 'm-status-cancelled' : 'm-status-confirmed')}">${A().escapeHtml(l.status)}</span></td>
+          <td>${A().escapeHtml(l.provider)}${l.error_detail ? `<div class="muted" style="max-width:240px;font-size:0.72rem;">${A().escapeHtml(l.error_detail)}</div>` : ''}</td>
+          <td>${A().escapeHtml(l.created_at)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" style="text-align:center;padding:2rem;">No offer alerts logged yet.</td></tr>';
+    };
+    await load();
+
+    document.getElementById('campaign-send-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const btn = document.getElementById('camp-submit-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending Offers...'; }
+      try {
+        const res = await A().adminFetch('/api/manage/campaigns/', {
+          method: 'POST',
+          body: JSON.stringify({
+            subject: form.elements.subject.value,
+            headline: form.elements.headline.value,
+            promo_code: form.elements.promo_code.value,
+            message: form.elements.message.value,
+            send_email: form.elements.send_email.checked,
+            send_whatsapp: form.elements.send_whatsapp.checked,
+          }),
+        });
+        A().showAlert(res.message);
+        setTimeout(load, 400);
+      } catch (err) {
+        A().showAlert(err.message, 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Send Offer to Opted-In Customers'; }
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const p = document.body.dataset.page;
     if (p === 'login') initLogin();
@@ -470,5 +531,6 @@
     else if (p === 'banners') initBanners();
     else if (p === 'orders') initOrders();
     else if (p === 'order-detail') initOrderDetail();
+    else if (p === 'campaigns') initCampaigns();
   });
 })();

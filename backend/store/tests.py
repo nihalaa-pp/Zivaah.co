@@ -7,7 +7,8 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from PIL import Image
 
-from .models import Cart, Category, Dress, DressReel, Order, WishlistItem
+from .models import Cart, Category, Dress, DressReel, OfferNotificationLog, Order, WishlistItem
+from .notifications import normalize_whatsapp_number
 
 
 def _make_test_image(name='test.jpg'):
@@ -20,6 +21,7 @@ def _make_test_video(name='test.mp4'):
     return SimpleUploadedFile(name, b'\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom', content_type='video/mp4')
 
 
+@override_settings(SYNC_NOTIFICATIONS=True)
 class ZivaahDecoupledBackendTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -271,3 +273,78 @@ class ZivaahDecoupledBackendTests(TestCase):
                 )
                 self.assertEqual(create_reel.status_code, 200)
                 self.assertTrue(DressReel.objects.filter(title='Riva Olive Try-On').exists())
+
+    @override_settings(SYNC_NOTIFICATIONS=True)
+    def test_offer_notifications_on_register_preferences_and_admin_campaigns(self):
+        self.assertEqual(normalize_whatsapp_number('9847012345'), '919847012345')
+        self.assertEqual(normalize_whatsapp_number('+91 98470-12345'), '919847012345')
+
+        reg = self.client.post(
+            '/api/auth/register/',
+            data=json.dumps({
+                'full_name': 'Meera Nair',
+                'email': 'meera@example.com',
+                'phone': '9847012345',
+                'password': 'password123',
+                'confirm_password': 'password123',
+                'offers_opt_in': True,
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(reg.status_code, 200)
+        self.assertTrue(reg.json()['offer_dispatched'])
+        token = reg.json()['token']
+
+        # Both Email and WhatsApp welcome offer logs created
+        self.assertEqual(
+            OfferNotificationLog.objects.filter(
+                user__email='meera@example.com', trigger='WELCOME', channel='EMAIL'
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            OfferNotificationLog.objects.filter(
+                user__email='meera@example.com', trigger='WELCOME', channel='WHATSAPP'
+            ).count(),
+            1,
+        )
+
+        # Customer preferences update
+        pref = self.client.post(
+            '/api/account/preferences/',
+            data=json.dumps({'phone': '+91 98470 55555', 'offers_opt_in': True}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(pref.status_code, 200)
+
+        # Admin Campaigns API list + broadcast
+        admin_token = self.client.post(
+            '/api/manage/login/',
+            data=json.dumps({'username': 'admin', 'password': 'Zivaah@2026'}),
+            content_type='application/json',
+        ).json()['token']
+
+        camp_list = self.client.get('/api/manage/campaigns/', HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+        self.assertEqual(camp_list.status_code, 200)
+        recs = camp_list.json()['recipients']
+        self.assertTrue(any(r['email'] == 'meera@example.com' and 'wa.me/919847055555' in r['wa_link'] for r in recs))
+
+        camp_send = self.client.post(
+            '/api/manage/campaigns/',
+            data=json.dumps({
+                'subject': 'Weekend Workwear Drop',
+                'headline': '20% Off Office Dresses',
+                'promo_code': 'WORKWEAR20',
+                'message': 'Limited-time offer!',
+                'send_email': True,
+                'send_whatsapp': True,
+            }),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {admin_token}',
+        )
+        self.assertEqual(camp_send.status_code, 200)
+        self.assertEqual(
+            OfferNotificationLog.objects.filter(trigger='CAMPAIGN', promo_code='WORKWEAR20').count(),
+            2,
+        )

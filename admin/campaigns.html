@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offers, WhatsApp &amp; Email Alerts | Zivaah Admin</title>
+  <link rel="icon" type="image/png" href="images/zivaah-logo-gold.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/zivaah.css" />
+  <link rel="stylesheet" href="css/manage.css" />
+</head>
+<body class="manage-body" data-page="campaigns">
+  <div id="manage-shell-mount"></div>
+  <div id="manage-page-content" style="display:none;">
+    <div class="m-dashboard-grid">
+      <section class="m-panel">
+        <div class="m-panel-head">
+          <div>
+            <h3>Broadcast Offer Campaign</h3>
+            <span class="muted">Send promo offers via Email &amp; WhatsApp to signed-up customers</span>
+          </div>
+        </div>
+        <div id="camp-channel-badges" class="m-channel-badges"></div>
+        <form id="campaign-send-form">
+          <div class="m-field"><label>Campaign Subject / Headline *</label><input type="text" name="subject" required value="Zivaah Weekend Workwear Privilege — Up to 20% Off" /></div>
+          <div class="m-grid-2">
+            <div class="m-field"><label>Promo Code</label><input type="text" name="promo_code" value="WORKWEAR20" /></div>
+            <div class="m-field"><label>Banner Tagline</label><input type="text" name="headline" value="Up to 20% Off 9-to-5 &amp; Casual Styles" /></div>
+          </div>
+          <div class="m-field"><label>Offer Message *</label><textarea name="message" rows="3" required>Treat yourself to breathable pure linen midis, shirt dresses, and belted wraps — plus Free Express Shipping above ₹1,499!</textarea></div>
+          <div class="m-grid-2">
+            <label class="m-check"><input type="checkbox" name="send_email" checked /> Send Offer Emails</label>
+            <label class="m-check"><input type="checkbox" name="send_whatsapp" checked /> Send WhatsApp Alerts</label>
+          </div>
+          <button type="submit" id="camp-submit-btn" class="btn-gold-shimmer btn-full" style="margin-top:0.85rem;">Send Offer to Opted-In Customers</button>
+        </form>
+      </section>
+
+      <section class="m-panel">
+        <div class="m-panel-head">
+          <div>
+            <h3>Customer Channels &amp; Live Setup</h3>
+            <span class="muted">Automatic delivery runs on Signup, Login &amp; Campaign Broadcast</span>
+          </div>
+        </div>
+        <div class="m-setup-box">
+          <p><strong>1. Free Live Email (Resend / Brevo / Gmail SMTP):</strong> Add <code>RESEND_API_KEY</code> (recommended on Render), <code>BREVO_API_KEY</code>, or <code>EMAIL_HOST</code>/<code>EMAIL_HOST_USER</code>/<code>EMAIL_HOST_PASSWORD</code> in Render Environment Variables.</p>
+          <p><strong>2. Automatic WhatsApp (Meta Cloud API):</strong> Add <code>WHATSAPP_ACCESS_TOKEN</code> and <code>WHATSAPP_PHONE_NUMBER_ID</code> on Render — or use the 1-Tap <strong>Open WhatsApp ↗</strong> buttons below anytime for free!</p>
+        </div>
+        <h4 style="margin:1.1rem 0 0.6rem;">Opted-In Customers &amp; Subscribers (<span id="camp-rec-count">0</span>)</h4>
+        <div class="m-mini-list" id="camp-recipients"></div>
+      </section>
+    </div>
+
+    <section class="m-panel">
+      <div class="m-panel-head">
+        <div>
+          <h3>Recent Email &amp; WhatsApp Delivery Logs</h3>
+          <span class="muted">Welcome alerts on Login/Signup and admin campaign dispatches</span>
+        </div>
+      </div>
+      <div class="m-table-wrap">
+        <table class="m-table">
+          <thead><tr><th>Channel</th><th>Trigger</th><th>Recipient</th><th>Promo</th><th>Status</th><th>Provider / Note</th><th>Time</th></tr></thead>
+          <tbody id="camp-logs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <script src="config.js"></script>
+  <script src="js/admin-api.js"></script>
+  <script src="js/admin-pages.js"></script>
+</body>
+</html>

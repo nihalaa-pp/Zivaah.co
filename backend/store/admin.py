@@ -12,6 +12,7 @@ from .models import (
     DressVariant,
     HeroBanner,
     NewsletterSubscriber,
+    OfferNotificationLog,
     Order,
     OrderItem,
     Review,
@@ -91,3 +92,4 @@ admin.site.register(CartItem)
 admin.site.register(WishlistItem)
 admin.site.register(NewsletterSubscriber)
 admin.site.register(CustomerProfile)
+admin.site.register(OfferNotificationLog)

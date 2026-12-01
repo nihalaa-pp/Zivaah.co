@@ -780,3 +780,27 @@
   .m-reels-grid { grid-template-columns: 1fr; }
 }
 
+.m-channel-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.m-setup-box {
+  background: var(--silk-ivory);
+  border: 1px solid var(--border-gold);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.m-setup-box p {
+  margin: 0 0 0.5rem;
+}
+
+.m-setup-box p:last-child {
+  margin-bottom: 0;
+}
+
