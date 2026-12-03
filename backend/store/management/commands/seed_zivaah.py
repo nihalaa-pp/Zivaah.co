@@ -90,17 +90,6 @@ class Command(BaseCommand):
             cat, _ = Category.objects.get_or_create(slug=item['slug'], defaults=item)
             cat_map[item['slug']] = cat
 
-        # Ensure starter admin exists even when catalog already populated
-        User = get_user_model()
-        if not User.objects.filter(is_staff=True).exists():
-            User.objects.create_superuser('admin', 'admin@zivaah.local', 'Zivaah@2026')
-
-        if Dress.objects.exists() and not options.get('reset'):
-            self.stdout.write(self.style.SUCCESS(
-                f'Catalog verified ({Category.objects.count()} categories, {Dress.objects.count()} dresses).'
-            ))
-            return
-
         collections_data = [
             {
                 'name': '9-to-5 Tailored',
@@ -138,12 +127,32 @@ class Command(BaseCommand):
                 'banner_image': 'collections/weekend-ease.jpg',
                 'display_order': 4,
             },
+            {
+                'name': 'Everyday Elegance',
+                'slug': 'everyday-elegance',
+                'tagline': 'Refined Daily Dresses for Effortless Grace',
+                'description': 'Fluid satin midis, pleated wraps, and poised silhouettes made for elevated daily dressing.',
+                'accent_badge': 'TIMELESS DAILY',
+                'banner_image': 'collections/everyday-elegance.jpg',
+                'display_order': 5,
+            },
         ]
 
         col_map = {}
         for item in collections_data:
-            col = Collection.objects.create(**item)
+            col, _ = Collection.objects.get_or_create(slug=item['slug'], defaults=item)
             col_map[item['slug']] = col
+
+        # Ensure starter admin exists even when catalog already populated
+        User = get_user_model()
+        if not User.objects.filter(is_staff=True).exists():
+            User.objects.create_superuser('admin', 'admin@zivaah.local', 'Zivaah@2026')
+
+        if Dress.objects.exists() and not options.get('reset'):
+            self.stdout.write(self.style.SUCCESS(
+                f'Catalog verified ({Category.objects.count()} categories, {Collection.objects.count()} collections, {Dress.objects.count()} dresses).'
+            ))
+            return
 
         banners_data = [
             {

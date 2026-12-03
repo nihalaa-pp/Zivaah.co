@@ -245,7 +245,9 @@ class ZivaahDecoupledBackendTests(TestCase):
         cat_res = self.client.get('/api/manage/categories/', HTTP_AUTHORIZATION=f'Bearer {admin_token}')
         self.assertEqual(cat_res.status_code, 200)
         cat_names = [c['name'] for c in cat_res.json()['categories']]
+        col_names = [c['name'] for c in cat_res.json()['collections']]
         self.assertIn('Maxi Dress', cat_names)
+        self.assertIn('Everyday Elegance', col_names)
 
         with tempfile.TemporaryDirectory() as tmp_media:
             with override_settings(MEDIA_ROOT=tmp_media):

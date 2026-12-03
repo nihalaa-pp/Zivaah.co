@@ -251,6 +251,7 @@
               <a href="shop.html?collection=linen-cotton-loom">Linen &amp; Cotton Loom</a>
               <a href="shop.html?collection=desk-to-dinner-edit">Desk to Dinner</a>
               <a href="shop.html?collection=weekend-ease">Weekend Ease</a>
+              <a href="shop.html?collection=everyday-elegance">Everyday Elegance</a>
             </div>
 
             <div class="footer-links-col">
