@@ -18,14 +18,14 @@ from store.models import (
 class Command(BaseCommand):
     help = 'Seed SQLite database with Zivaah office wear & everyday casual dresses, collections, categories, and banners.'
 
-    def handle(self, *args, **options):
-        # Reset catalog entities cleanly so office & casual collections replace any prior demo entries
-        DressReel.objects.all().delete()
-        Dress.objects.all().delete()
-        Category.objects.all().delete()
-        Collection.objects.all().delete()
-        HeroBanner.objects.all().delete()
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--reset',
+            action='store_true',
+            help='Clear existing catalog tables before seeding.',
+        )
 
+    def handle(self, *args, **options):
         categories_data = [
             {
                 'name': 'Workwear Midis',
@@ -69,12 +69,37 @@ class Command(BaseCommand):
                 'image': 'categories/desk-to-dinner.jpg',
                 'display_order': 6,
             },
+            {
+                'name': 'Maxi Dress',
+                'slug': 'maxi-dress',
+                'subtitle': 'Flowing ankle & floor-length maxi silhouettes',
+                'image': 'categories/maxi-dress.jpg',
+                'display_order': 7,
+            },
         ]
+
+        if options.get('reset'):
+            DressReel.objects.all().delete()
+            Dress.objects.all().delete()
+            Category.objects.all().delete()
+            Collection.objects.all().delete()
+            HeroBanner.objects.all().delete()
 
         cat_map = {}
         for item in categories_data:
-            cat = Category.objects.create(**item)
+            cat, _ = Category.objects.get_or_create(slug=item['slug'], defaults=item)
             cat_map[item['slug']] = cat
+
+        # Ensure starter admin exists even when catalog already populated
+        User = get_user_model()
+        if not User.objects.filter(is_staff=True).exists():
+            User.objects.create_superuser('admin', 'admin@zivaah.local', 'Zivaah@2026')
+
+        if Dress.objects.exists() and not options.get('reset'):
+            self.stdout.write(self.style.SUCCESS(
+                f'Catalog verified ({Category.objects.count()} categories, {Dress.objects.count()} dresses).'
+            ))
+            return
 
         collections_data = [
             {
@@ -603,11 +628,7 @@ class Command(BaseCommand):
                 is_active=True,
             )
 
-        # Ensure a starter local store admin exists if none has been created yet
-        User = get_user_model()
-        if not User.objects.filter(is_staff=True).exists():
-            User.objects.create_superuser('admin', 'admin@zivaah.local', 'Zivaah@2026')
-
+        # Starter admin verified above
         self.stdout.write(self.style.SUCCESS(
             f'Seeded Zivaah Office & Casual DB: {Category.objects.count()} categories, '
             f'{Collection.objects.count()} collections, {HeroBanner.objects.count()} banners, '

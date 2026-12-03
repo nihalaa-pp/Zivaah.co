@@ -355,13 +355,19 @@
     await load();
     document.getElementById('cat-create-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = await A().adminFetch('/api/manage/categories/', { method: 'POST', body: new FormData(e.currentTarget) });
-      A().showAlert(res.message); e.currentTarget.reset(); load();
+      const form = e.currentTarget;
+      try {
+        const res = await A().adminFetch('/api/manage/categories/', { method: 'POST', body: new FormData(form) });
+        A().showAlert(res.message); form.reset(); load();
+      } catch (err) { A().showAlert(err.message, 'error'); }
     });
     document.getElementById('col-create-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = await A().adminFetch('/api/manage/categories/', { method: 'POST', body: new FormData(e.currentTarget) });
-      A().showAlert(res.message); e.currentTarget.reset(); load();
+      const form = e.currentTarget;
+      try {
+        const res = await A().adminFetch('/api/manage/categories/', { method: 'POST', body: new FormData(form) });
+        A().showAlert(res.message); form.reset(); load();
+      } catch (err) { A().showAlert(err.message, 'error'); }
     });
     document.getElementById('manage-content')?.addEventListener('click', async (e) => {
       const btn = e.target.closest('.js-del-cat');

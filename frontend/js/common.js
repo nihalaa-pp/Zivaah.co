@@ -241,6 +241,7 @@
               <a href="shop.html?category=wrap-belted">Wrap &amp; Belted Dresses</a>
               <a href="shop.html?category=coord-sets">Tailored &amp; Blazers</a>
               <a href="shop.html?category=casual-maxis">Casual Maxis</a>
+              <a href="shop.html?category=maxi-dress">Maxi Dress</a>
             </div>
 
             <div class="footer-links-col">
