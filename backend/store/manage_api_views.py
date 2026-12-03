@@ -3,6 +3,8 @@ from functools import wraps
 import uuid
 
 from django.contrib.auth import authenticate, get_user_model
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 from django.db.models import Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
@@ -186,26 +188,43 @@ def _save_dress_from_request(request, dress=None):
     if mrp < price:
         mrp = price
 
-    sku = (request.POST.get('sku') or '').strip() or f'ZVH-{uuid.uuid4().hex[:6].upper()}'
+    sku = (request.POST.get('sku') or '').strip()[:60] or f'ZVH-{uuid.uuid4().hex[:6].upper()}'
+    dup_sku = Dress.objects.filter(sku__iexact=sku)
+    if dress:
+        dup_sku = dup_sku.exclude(pk=dress.pk)
+    if dup_sku.exists():
+        return JsonResponse(
+            {'ok': False, 'message': f'Another dress already uses SKU "{sku}". Please choose a unique SKU.'},
+            status=400,
+        )
+
+    raw_video_url = (request.POST.get('video_url') or '').strip()
+    if raw_video_url and not raw_video_url.startswith(('http://', 'https://')):
+        raw_video_url = f'https://{raw_video_url}'
+
+    color_hex = (request.POST.get('color_hex') or '#4E0E22').strip()[:7]
+    if not color_hex.startswith('#'):
+        color_hex = '#4E0E22'
+
     obj = dress or Dress()
-    obj.name = name
-    obj.slug = _unique_slug(Dress, (request.POST.get('slug') or '').strip() or name, instance_id=obj.id)
+    obj.name = name[:220]
+    obj.slug = _unique_slug(Dress, (request.POST.get('slug') or '').strip() or name, instance_id=obj.id)[:220]
     obj.sku = sku
-    obj.brand_line = (request.POST.get('brand_line') or 'ZIVAAH WORKWEAR').strip()
+    obj.brand_line = ((request.POST.get('brand_line') or 'ZIVAAH WORKWEAR').strip())[:150]
     obj.category = category
     obj.collection = collection
-    obj.short_description = (request.POST.get('short_description') or '').strip() or name
+    obj.short_description = (((request.POST.get('short_description') or '').strip()) or name)[:500]
     obj.description = (request.POST.get('description') or '').strip() or obj.short_description
-    obj.price = price
-    obj.mrp = mrp
-    obj.fabric = (request.POST.get('fabric') or 'Cotton Blend').strip()
-    obj.occasion = (request.POST.get('occasion') or 'Office & Workwear').strip()
-    obj.fit_type = (request.POST.get('fit_type') or 'Tailored A-Line Fit').strip()
-    obj.neckline = (request.POST.get('neckline') or 'Notch Collar').strip()
-    obj.care_instructions = (request.POST.get('care_instructions') or 'Gentle Cold Wash').strip()
-    obj.color_name = (request.POST.get('color_name') or 'Deep Burgundy').strip()
-    obj.color_hex = (request.POST.get('color_hex') or '#4E0E22').strip()
-    obj.video_url = (request.POST.get('video_url') or '').strip()
+    obj.price = max(Decimal('1.00'), price)
+    obj.mrp = max(obj.price, mrp)
+    obj.fabric = ((request.POST.get('fabric') or 'Cotton Blend').strip())[:160]
+    obj.occasion = ((request.POST.get('occasion') or 'Office & Workwear').strip())[:200]
+    obj.fit_type = ((request.POST.get('fit_type') or 'Tailored A-Line Fit').strip())[:160]
+    obj.neckline = ((request.POST.get('neckline') or 'Notch Collar').strip())[:160]
+    obj.care_instructions = ((request.POST.get('care_instructions') or 'Gentle Cold Wash').strip())[:500]
+    obj.color_name = ((request.POST.get('color_name') or 'Deep Burgundy').strip())[:120]
+    obj.color_hex = color_hex
+    obj.video_url = raw_video_url[:200]
 
     obj.is_trending = request.POST.get('is_trending') in ('on', 'true', '1')
     obj.is_new_arrival = request.POST.get('is_new_arrival') in ('on', 'true', '1')
@@ -222,26 +241,32 @@ def _save_dress_from_request(request, dress=None):
     if 'video' in request.FILES:
         obj.video = request.FILES['video']
 
-    obj.save()
+    try:
+        obj.save()
 
-    sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
-    for sz in sizes:
-        try:
-            stk = max(0, int(request.POST.get(f'stock_{sz}', 0)))
-        except (TypeError, ValueError):
-            stk = 0
-        DressVariant.objects.update_or_create(dress=obj, size=sz, defaults={'stock': stk})
+        sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+        for sz in sizes:
+            try:
+                stk = max(0, int(request.POST.get(f'stock_{sz}', 0)))
+            except (TypeError, ValueError):
+                stk = 0
+            DressVariant.objects.update_or_create(dress=obj, size=sz, defaults={'stock': stk})
 
-    delete_g_ids = request.POST.getlist('delete_gallery_ids')
-    if delete_g_ids:
-        obj.gallery_images.filter(id__in=delete_g_ids).delete()
+        delete_g_ids = request.POST.getlist('delete_gallery_ids')
+        if delete_g_ids:
+            obj.gallery_images.filter(id__in=delete_g_ids).delete()
 
-    next_order = obj.gallery_images.count() + 1
-    for g_file in request.FILES.getlist('gallery_files'):
-        DressGalleryImage.objects.create(
-            dress=obj, image=g_file, caption=f'{obj.name} view', display_order=next_order
+        next_order = obj.gallery_images.count() + 1
+        for g_file in request.FILES.getlist('gallery_files'):
+            DressGalleryImage.objects.create(
+                dress=obj, image=g_file, caption=f'{obj.name[:100]} view', display_order=next_order
+            )
+            next_order += 1
+    except (ValidationError, IntegrityError, Exception) as exc:
+        return JsonResponse(
+            {'ok': False, 'message': f'Could not save dress: {str(exc)[:200]}'},
+            status=400,
         )
-        next_order += 1
 
     return JsonResponse({
         'ok': True,
@@ -321,8 +346,10 @@ def manage_reels_api(request):
 
 
 def _save_reel_from_request(request, reel=None):
-    title = (request.POST.get('title') or '').strip()
+    title = (request.POST.get('title') or '').strip()[:140]
     video_url = (request.POST.get('video_url') or '').strip()
+    if video_url and not video_url.startswith(('http://', 'https://')):
+        video_url = f'https://{video_url}'
     has_file = 'video_file' in request.FILES or (reel and reel.video_file and request.POST.get('clear_video') != '1')
     if not title:
         return JsonResponse({'ok': False, 'message': 'Reel Title is required.'}, status=400)
@@ -331,12 +358,15 @@ def _save_reel_from_request(request, reel=None):
 
     obj = reel or DressReel()
     obj.title = title
-    obj.caption = (request.POST.get('caption') or '').strip()
+    obj.caption = (request.POST.get('caption') or '').strip()[:240]
     dress_id = request.POST.get('dress') or None
     obj.dress = Dress.objects.filter(id=dress_id).first() if dress_id else None
-    obj.video_url = video_url
-    obj.duration_label = (request.POST.get('duration_label') or '0:15').strip()
-    obj.display_order = max(0, int(request.POST.get('display_order') or 0))
+    obj.video_url = video_url[:200]
+    obj.duration_label = ((request.POST.get('duration_label') or '0:15').strip())[:20]
+    try:
+        obj.display_order = max(0, int(request.POST.get('display_order') or 0))
+    except (TypeError, ValueError):
+        obj.display_order = 0
     obj.is_active = request.POST.get('is_active') in ('on', 'true', '1')
 
     if request.POST.get('clear_video') == '1':
@@ -345,7 +375,13 @@ def _save_reel_from_request(request, reel=None):
         obj.video_file = request.FILES['video_file']
     if 'thumbnail' in request.FILES:
         obj.thumbnail = request.FILES['thumbnail']
-    obj.save()
+    try:
+        obj.save()
+    except (ValidationError, IntegrityError, Exception) as exc:
+        return JsonResponse(
+            {'ok': False, 'message': f'Could not save reel: {str(exc)[:200]}'},
+            status=400,
+        )
 
     return JsonResponse({'ok': True, 'message': f'Saved Reel "{obj.title}".', 'reel': serialize_reel(request, obj)})
 

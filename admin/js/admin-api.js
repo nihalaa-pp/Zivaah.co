@@ -42,7 +42,14 @@
     ) {
       headers.set("Content-Type", "application/json");
     }
-    const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+    let res;
+    try {
+      res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+    } catch (_) {
+      throw new Error(
+        "Could not reach server. Render free server may be waking up (~30s) or uploaded photos are too large — please try again.",
+      );
+    }
     const ct = res.headers.get("content-type") || "";
     const data = ct.includes("application/json")
       ? await res.json()
@@ -54,10 +61,10 @@
       throw new Error("Session expired");
     }
     if (!res.ok) {
-      throw Object.assign(
-        new Error((data && data.message) || `Error ${res.status}`),
-        { status: res.status, data },
-      );
+      const msg =
+        (data && typeof data === "object" && data.message) ||
+        `Server returned error (${res.status}). Please check your inputs and try again.`;
+      throw Object.assign(new Error(msg), { status: res.status, data });
     }
     return data;
   }
@@ -89,7 +96,9 @@
     div.textContent = msg;
     box.innerHTML = "";
     box.appendChild(div);
-    setTimeout(() => div.remove(), 4500);
+    if (type === "success") {
+      setTimeout(() => div.remove(), 4500);
+    }
   }
 
   function renderShell(activeNav, pageTitle) {

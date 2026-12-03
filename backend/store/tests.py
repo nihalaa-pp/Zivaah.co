@@ -277,6 +277,44 @@ class ZivaahDecoupledBackendTests(TestCase):
                 self.assertEqual(create_dress.status_code, 200)
                 new_id = create_dress.json()['dress']['id']
 
+                # Edit existing dress with long occasion/care text, 2 images, and URL auto-prefix
+                edit_dress = self.client.post(
+                    f'/api/manage/dresses/{new_id}/',
+                    {
+                        'name': 'Riva Ivory Everyday Casual Dress',
+                        'category': cat.id,
+                        'price': '2250',
+                        'mrp': '2990',
+                        'occasion': 'Casual, Day Out, Brunch, Everyday Workwear & Travel Editions',
+                        'care_instructions': (
+                            'Hand wash separately in cold water. Use mild detergent. Do not bleach. '
+                            'Do not soak for a long time. Dry in shade away from direct heat.'
+                        ),
+                        'is_active': 'on',
+                        'primary_image': _make_test_image('p1.jpg'),
+                        'secondary_image': _make_test_image('p2.jpg'),
+                    },
+                    HTTP_AUTHORIZATION=f'Bearer {admin_token}',
+                )
+                self.assertEqual(edit_dress.status_code, 200)
+                self.assertEqual(edit_dress.json()['dress']['name'], 'Riva Ivory Everyday Casual Dress')
+
+                # Duplicate SKU returns clean 400 JSON rather than 500
+                existing_sku = Dress.objects.exclude(id=new_id).first().sku
+                dup_res = self.client.post(
+                    f'/api/manage/dresses/{new_id}/',
+                    {
+                        'name': 'Dup SKU Test',
+                        'category': cat.id,
+                        'sku': existing_sku,
+                        'price': '1990',
+                        'mrp': '2490',
+                    },
+                    HTTP_AUTHORIZATION=f'Bearer {admin_token}',
+                )
+                self.assertEqual(dup_res.status_code, 400)
+                self.assertIn('SKU', dup_res.json()['message'])
+
                 create_reel = self.client.post(
                     '/api/manage/reels/',
                     {

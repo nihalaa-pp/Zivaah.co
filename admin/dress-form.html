@@ -12,7 +12,7 @@
 <body class="manage-body" data-page="dress-form">
   <div id="manage-shell-mount"></div>
   <div id="manage-page-content" style="display:none;">
-    <form id="dress-form" enctype="multipart/form-data" class="m-form-layout">
+    <form id="dress-form" enctype="multipart/form-data" class="m-form-layout" novalidate>
       <div class="m-form-main">
         <section class="m-panel">
           <h3>1. Basic Product Information</h3>
@@ -88,6 +88,7 @@
           <label class="m-check"><input type="checkbox" name="is_new_arrival" checked /> Feature in "Fresh Casuals / New"</label>
           <label class="m-check"><input type="checkbox" name="is_bestseller" /> Feature in "Bestsellers"</label>
           <label class="m-check"><input type="checkbox" name="is_flash_deal" /> Include in "Flash Edit Deals"</label>
+          <div id="df-form-status" class="m-alert" style="display:none;margin-top:0.85rem;"></div>
           <button type="submit" id="df-submit-btn" class="btn-gold-shimmer btn-full" style="margin-top:1.25rem;">Publish Dress to Store</button>
           <a href="dresses.html" class="btn-outline-velvet btn-full" style="margin-top:0.6rem;">Cancel</a>
         </section>

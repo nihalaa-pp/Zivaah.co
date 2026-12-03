@@ -6,6 +6,111 @@
 
   const A = () => window.ZivaahAdmin;
 
+  async function compressImageIfLarge(file, maxDim = 1600, quality = 0.86) {
+    if (!file || !(file instanceof File) || !/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+      return file;
+    }
+    if (file.size <= 900 * 1024) return file;
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        const url = URL.createObjectURL(file);
+        image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+        image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode failed')); };
+        image.src = url;
+      });
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return file;
+      ctx.drawImage(img, 0, 0, w, h);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (!blob || blob.size >= file.size) return file;
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'dress-photo';
+      return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+    } catch (_) {
+      return file;
+    }
+  }
+
+  function setFormStatus(statusEl, msg, type = 'info') {
+    if (!statusEl) return;
+    if (!msg) {
+      statusEl.style.display = 'none';
+      return;
+    }
+    statusEl.className = `m-alert m-alert-${type}`;
+    statusEl.textContent = msg;
+    statusEl.style.display = 'block';
+  }
+
+  async function submitMultipartForm({ form, url, submitBtn, statusEl, redirectUrl }) {
+    if (submitBtn?.disabled) return;
+    setFormStatus(statusEl, '');
+    const videoUrlInp = form.elements.video_url;
+    if (videoUrlInp && videoUrlInp.value.trim() && !/^https?:\/\//i.test(videoUrlInp.value.trim())) {
+      videoUrlInp.value = `https://${videoUrlInp.value.trim()}`;
+    }
+
+    if (!form.checkValidity()) {
+      const bad = form.querySelector(':invalid');
+      const label = bad?.closest('.m-field, .m-upload-box')?.querySelector('label')?.textContent?.replace('*', '')?.trim() || bad?.name || 'Required field';
+      const errMsg = `Please check "${label}": ${bad?.validationMessage || 'Invalid value'}`;
+      setFormStatus(statusEl, errMsg, 'error');
+      A().showAlert(errMsg, 'error');
+      bad?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      bad?.focus?.();
+      return;
+    }
+
+    const origText = submitBtn ? submitBtn.textContent : 'Save';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving Changes...';
+    }
+    setFormStatus(statusEl, 'Optimizing photos & saving to Zivaah server...', 'info');
+    const slowTimer = setTimeout(() => {
+      if (submitBtn?.disabled) {
+        setFormStatus(statusEl, 'Still saving — free Render server wakes up in ~30s on first request...', 'info');
+      }
+    }, 4000);
+
+    try {
+      const fd = new FormData(form);
+      for (const fieldName of ['primary_image', 'secondary_image', 'thumbnail']) {
+        const f = fd.get(fieldName);
+        if (f instanceof File && f.size > 0) {
+          fd.set(fieldName, await compressImageIfLarge(f));
+        }
+      }
+      if (fd.has('gallery_files')) {
+        const gFiles = fd.getAll('gallery_files').filter((f) => f instanceof File && f.size > 0);
+        fd.delete('gallery_files');
+        for (const gf of gFiles) {
+          fd.append('gallery_files', await compressImageIfLarge(gf));
+        }
+      }
+
+      const res = await A().adminFetch(url, { method: 'POST', body: fd });
+      clearTimeout(slowTimer);
+      setFormStatus(statusEl, res.message, 'success');
+      A().showAlert(res.message, 'success');
+      setTimeout(() => { window.location.href = redirectUrl; }, 650);
+    } catch (err) {
+      clearTimeout(slowTimer);
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+      setFormStatus(statusEl, err.message, 'error');
+      A().showAlert(err.message, 'error');
+    }
+  }
+
   function initLogin() {
     if (A().getToken()) { window.location.href = 'index.html'; return; }
     document.getElementById('store-back-link').href = `${A().STORE_URL}/index.html`;
@@ -243,17 +348,17 @@
       });
     });
 
-    form.addEventListener('submit', async (e) => {
+    const submitBtn = document.getElementById('df-submit-btn');
+    const statusEl = document.getElementById('df-form-status');
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
-      try {
-        const fd = new FormData(form);
-        const path = id ? `/api/manage/dresses/${id}/` : '/api/manage/dresses/';
-        const res = await A().adminFetch(path, { method: 'POST', body: fd });
-        A().showAlert(res.message);
-        setTimeout(() => { window.location.href = 'dresses.html'; }, 700);
-      } catch (err) {
-        A().showAlert(err.message, 'error');
-      }
+      submitMultipartForm({
+        form,
+        url: id ? `/api/manage/dresses/${id}/` : '/api/manage/dresses/',
+        submitBtn,
+        statusEl,
+        redirectUrl: 'dresses.html',
+      });
     });
   }
 
@@ -322,14 +427,17 @@
       }
     }
 
-    form.addEventListener('submit', async (e) => {
+    const submitBtn = document.getElementById('rf-submit-btn');
+    const statusEl = document.getElementById('rf-form-status');
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
-      try {
-        const fd = new FormData(form);
-        const res = await A().adminFetch(id ? `/api/manage/reels/${id}/` : '/api/manage/reels/', { method: 'POST', body: fd });
-        A().showAlert(res.message);
-        setTimeout(() => { window.location.href = 'reels.html'; }, 700);
-      } catch (err) { A().showAlert(err.message, 'error'); }
+      submitMultipartForm({
+        form,
+        url: id ? `/api/manage/reels/${id}/` : '/api/manage/reels/',
+        submitBtn,
+        statusEl,
+        redirectUrl: 'reels.html',
+      });
     });
   }
 
