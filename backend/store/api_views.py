@@ -1137,6 +1137,22 @@ def chatbot_api(request):
             'links': [{'label': 'Browse All Dresses', 'url': 'shop.html'}],
         })
 
+    if any(k in msg for k in ['contact', 'phone', 'call', 'number', 'email', 'mail', 'support', 'whatsapp', 'instagram', 'facebook', 'youtube', 'social']):
+        return JsonResponse({
+            'ok': True,
+            'reply': (
+                'Connect with Zivaah anytime:\n'
+                '• **Email:** zivaah.co@gmail.com\n'
+                '• **Phone / WhatsApp:** +91 83300 72698 | +91 94000 37023 | +91 77363 82335'
+            ),
+            'products': [],
+            'links': [
+                {'label': 'Instagram', 'url': 'https://www.instagram.com/zivaah.co'},
+                {'label': 'Facebook', 'url': 'https://www.facebook.com/share/19fn7Dytcu/?mibextid=wwXIfr'},
+                {'label': 'YouTube', 'url': 'https://www.youtube.com/@Zivaah-clothing'},
+            ],
+        })
+
     if any(k in msg for k in ['ship', 'deliver', 'return', 'exchange', 'refund', 'cod', 'cash']):
         return JsonResponse({
             'ok': True,
@@ -1161,6 +1177,8 @@ def chatbot_api(request):
         qs = qs.filter(Q(name__icontains='Kurti') | Q(fabric__icontains='Chanderi'))
     elif 'wrap' in msg:
         qs = qs.filter(Q(name__icontains='Wrap') | Q(fit_type__icontains='Wrap'))
+    elif 'maxi' in msg:
+        qs = qs.filter(Q(category__slug__in=['maxi-dress', 'casual-maxis']) | Q(name__icontains='Maxi'))
 
     for kw in ['maroon', 'burgundy', 'navy', 'olive', 'emerald', 'green', 'ivory', 'charcoal', 'espresso', 'champagne', 'indigo', 'mauve', 'linen', 'cotton', 'crepe', 'satin']:
         if kw in msg:

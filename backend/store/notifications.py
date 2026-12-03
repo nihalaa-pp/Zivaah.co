@@ -111,6 +111,8 @@ def build_offer_copy(recipient_name, headline, body_text, promo_code, store_url,
         f"🚚 Free Express Shipping above ₹1,499\n"
         + (f"\n*Curated Picks Right Now:*\n{deals_lines}\n" if deals_lines else '')
         + f"\nShop Now 👉 {shop_url}"
+        + "\n\n📸 Instagram: https://www.instagram.com/zivaah.co"
+        + "\n📞 Helpdesk: +91 83300 72698 | +91 94000 37023 | +91 77363 82335"
     )
 
     cards_html = ''.join(
@@ -154,8 +156,12 @@ def build_offer_copy(recipient_name, headline, body_text, promo_code, store_url,
           </td>
         </tr>
         <tr>
-          <td style="background:#f2ebe1;padding:14px 24px;text-align:center;font-size:12px;color:#745d64;">
-            Zivaah Atelier &bull; Manage Email &amp; WhatsApp offer preferences anytime in My Orders.
+          <td style="background:#f2ebe1;padding:16px 24px;text-align:center;font-size:12px;color:#745d64;line-height:1.6;">
+            <strong>Zivaah</strong> &bull; <a href="mailto:zivaah.co@gmail.com" style="color:#5c1329;">zivaah.co@gmail.com</a><br/>
+            Call / WhatsApp: +91 83300 72698 &bull; +91 94000 37023 &bull; +91 77363 82335<br/>
+            <a href="https://www.instagram.com/zivaah.co" style="color:#5c1329;font-weight:600;">Instagram</a> &bull;
+            <a href="https://www.facebook.com/share/19fn7Dytcu/?mibextid=wwXIfr" style="color:#5c1329;font-weight:600;">Facebook</a> &bull;
+            <a href="https://www.youtube.com/@Zivaah-clothing" style="color:#5c1329;font-weight:600;">YouTube</a>
           </td>
         </tr>
       </table>
@@ -168,7 +174,7 @@ def build_offer_copy(recipient_name, headline, body_text, promo_code, store_url,
 def _send_email(to_email, subject, plain_text, html_body):
     resend_key = os.environ.get('RESEND_API_KEY', '').strip()
     brevo_key = os.environ.get('BREVO_API_KEY', '').strip()
-    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Zivaah Studio <no-reply@zivaah.co>')
+    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Zivaah Studio <zivaah.co@gmail.com>')
 
     if resend_key:
         try:
@@ -197,7 +203,7 @@ def _send_email(to_email, subject, plain_text, html_body):
 
     if brevo_key:
         try:
-            sender_email = os.environ.get('BREVO_SENDER_EMAIL') or getattr(settings, 'EMAIL_HOST_USER', '') or 'no-reply@zivaah.co'
+            sender_email = os.environ.get('BREVO_SENDER_EMAIL') or getattr(settings, 'EMAIL_HOST_USER', '') or 'zivaah.co@gmail.com'
             payload = json.dumps({
                 'sender': {'name': 'Zivaah Atelier', 'email': sender_email},
                 'to': [{'email': to_email}],

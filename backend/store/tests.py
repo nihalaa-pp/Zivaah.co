@@ -229,6 +229,15 @@ class ZivaahDecoupledBackendTests(TestCase):
         self.assertEqual(bot.status_code, 200)
         self.assertIn(order_no, bot.json()['reply'])
 
+        contact_bot = self.client.post(
+            '/api/chatbot/',
+            data=json.dumps({'message': 'Contact phone and instagram'}),
+            content_type='application/json',
+        )
+        self.assertEqual(contact_bot.status_code, 200)
+        self.assertIn('zivaah.co@gmail.com', contact_bot.json()['reply'])
+        self.assertIn('83300 72698', contact_bot.json()['reply'])
+
     def test_admin_api_token_auth_dress_and_reel_crud(self):
         # Unauthenticated blocked
         self.assertEqual(self.client.get('/api/manage/dashboard/').status_code, 401)

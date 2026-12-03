@@ -7,6 +7,37 @@
   const { apiFetch, escapeHtml, formatINR, getToken, setToken } =
     window.ZivaahAPI;
 
+  const BRAND_CONTACT = {
+    email: "zivaah.co@gmail.com",
+    phones: [
+      { label: "+91 83300 72698", tel: "+918330072698" },
+      { label: "+91 94000 37023", tel: "+919400037023" },
+      { label: "+91 77363 82335", tel: "+917736382335" },
+    ],
+    instagram: "https://www.instagram.com/zivaah.co",
+    facebook: "https://www.facebook.com/share/19fn7Dytcu/?mibextid=wwXIfr",
+    youtube: "https://www.youtube.com/@Zivaah-clothing",
+  };
+
+  function socialLinksMarkup() {
+    return `
+      <div class="social-pill-row">
+        <a href="${BRAND_CONTACT.instagram}" target="_blank" rel="noopener noreferrer" class="social-pill-btn" aria-label="Zivaah Instagram">
+          <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
+          <span>Instagram</span>
+        </a>
+        <a href="${BRAND_CONTACT.facebook}" target="_blank" rel="noopener noreferrer" class="social-pill-btn" aria-label="Zivaah Facebook">
+          <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg>
+          <span>Facebook</span>
+        </a>
+        <a href="${BRAND_CONTACT.youtube}" target="_blank" rel="noopener noreferrer" class="social-pill-btn" aria-label="Zivaah YouTube">
+          <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" /><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor" stroke="none" /></svg>
+          <span>YouTube</span>
+        </a>
+      </div>
+    `;
+  }
+
   window.ZivaahStoreState = {
     wishlistIds: new Set(),
     bag: { item_count: 0, items: [] },
@@ -207,6 +238,14 @@
             <a href="bag.html">Shopping Bag</a>
             <a href="${escapeHtml(window.ZIVAAH_ADMIN_URL || "#")}">Store Admin Portal ↗</a>
           </div>
+          <div class="mobile-nav-contact">
+            <span class="eyebrow-gold">CONNECT WITH ZIVAAH</span>
+            <a href="mailto:${BRAND_CONTACT.email}" class="mobile-contact-link">${BRAND_CONTACT.email}</a>
+            <div class="mobile-phones-list">
+              ${BRAND_CONTACT.phones.map((p) => `<a href="tel:${p.tel}">${p.label}</a>`).join('')}
+            </div>
+            ${socialLinksMarkup()}
+          </div>
         </div>
       `;
     }
@@ -232,6 +271,9 @@
             <div class="footer-brand-col">
               <div class="footer-velvet-crest"><img src="images/zivaah-brand.jpg" alt="Zivaah Velvet Crest" /></div>
               <p class="footer-desc">Zivaah creates thoughtfully tailored office wear and effortless casual dresses — combining deep pockets, breathable natural fabrics, and refined everyday polish.</p>
+              <div class="footer-social-wrap">
+                ${socialLinksMarkup()}
+              </div>
             </div>
 
             <div class="footer-links-col">
@@ -261,8 +303,11 @@
               <a href="wishlist.html">Saved Wishlist</a>
               <a href="reels.html">Dress Reels &amp; Shorts</a>
               <a href="${escapeHtml(window.ZIVAAH_ADMIN_URL || "#")}">Store Owner Admin ↗</a>
+              <div class="footer-contact-block">
+                <a href="mailto:${BRAND_CONTACT.email}">✉ ${BRAND_CONTACT.email}</a>
+                ${BRAND_CONTACT.phones.map((p) => `<a href="tel:${p.tel}">📞 ${p.label}</a>`).join('')}
+              </div>
               <span class="footer-note">Promo Codes: <code>ZIVAAH15</code> &bull; <code>WORKWEAR20</code></span>
-              <span class="footer-note">Free shipping above ₹1,499</span>
             </div>
           </div>
 
@@ -356,6 +401,7 @@
             <button type="button" class="chat-chip" data-prompt="Track my order">Track my order</button>
             <button type="button" class="chat-chip" data-prompt="Watch dress reels">Dress reels ▶</button>
             <button type="button" class="chat-chip" data-prompt="Size guide">Size guide</button>
+            <button type="button" class="chat-chip" data-prompt="Contact & Instagram links">Contact &amp; Social</button>
           </div>
           <form id="chat-input-form" class="chat-input-form">
             <input type="text" id="chat-user-input" placeholder="Ask about dresses, offers, or order ID..." autocomplete="off" />
@@ -1137,7 +1183,10 @@
         const row = document.createElement("div");
         row.className = "chat-links-row";
         links.forEach((l) => {
-          row.innerHTML += `<a href="${escapeHtml(l.url)}" class="chat-action-link">${escapeHtml(l.label)}</a>`;
+          const ext = /^https?:\/\//i.test(l.url || "")
+            ? ' target="_blank" rel="noopener noreferrer"'
+            : "";
+          row.innerHTML += `<a href="${escapeHtml(l.url)}"${ext} class="chat-action-link">${escapeHtml(l.label)}</a>`;
         });
         msg.appendChild(row);
       }

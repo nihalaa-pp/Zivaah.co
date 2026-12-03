@@ -3188,6 +3188,126 @@ button, input, select, textarea {
   margin: 0;
 }
 
+.footer-social-wrap {
+  margin-top: 1.15rem;
+}
+
+.social-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.social-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.42rem 0.82rem;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 106, 0.42);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--gold-bright);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background 0.22s, color 0.22s, transform 0.22s;
+}
+
+.social-pill-btn:hover {
+  background: var(--gold-main);
+  color: var(--velvet-deep);
+  transform: translateY(-2px);
+}
+
+.footer-contact-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid rgba(212, 175, 106, 0.16);
+}
+
+.footer-contact-block a {
+  font-size: 0.82rem;
+  color: var(--gold-bright);
+}
+
+.mobile-nav-contact {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(212, 175, 106, 0.24);
+  display: grid;
+  gap: 0.55rem;
+}
+
+.mobile-contact-link {
+  font-size: 0.84rem;
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.mobile-phones-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+}
+
+.mobile-phones-list a {
+  font-size: 0.8rem;
+  color: rgba(250, 246, 240, 0.86);
+}
+
+.atelier-connect-section {
+  background: var(--silk-warm);
+  border-top: 1px solid var(--border-soft);
+}
+
+.atelier-connect-card {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 2.25rem;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--border-gold);
+  border-radius: 20px;
+  padding: 2.2rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.atelier-connect-details {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.atelier-contact-group strong {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--velvet-accent);
+  margin-bottom: 0.35rem;
+}
+
+.atelier-contact-group a {
+  font-weight: 600;
+  color: var(--ink-dark);
+}
+
+.atelier-phone-links,
+.atelier-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+@media (max-width: 860px) {
+  .atelier-connect-card {
+    grid-template-columns: 1fr;
+    gap: 1.4rem;
+    padding: 1.4rem;
+  }
+}
+
 .footer-links-col {
   display: flex;
   flex-direction: column;

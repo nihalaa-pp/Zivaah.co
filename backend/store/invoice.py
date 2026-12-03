@@ -105,7 +105,7 @@ def generate_order_invoice_pdf(order):
     draw.text((666, y + 126), f'Order Status: {order.status}', fill=GREEN, font=f_small)
     promo_lbl = order.promo_code if order.promo_code else 'None'
     draw.text((666, y + 158), f'Promo Applied: {promo_lbl}', fill=MUTED, font=f_small)
-    draw.text((666, y + 188), 'Support: concierge@zivaah.local', fill=MUTED, font=f_small)
+    draw.text((666, y + 188), 'Support: zivaah.co@gmail.com', fill=MUTED, font=f_small)
 
     # Items Table Header
     ty = 550
@@ -169,7 +169,7 @@ def generate_order_invoice_pdf(order):
     )
     draw.text(
         (68, H - 78),
-        'This is a computer-generated retail invoice and does not require a physical signature.',
+        'Contact: zivaah.co@gmail.com  |  Phone/WhatsApp: +91 83300 72698, +91 94000 37023, +91 77363 82335',
         fill=MUTED,
         font=f_tiny,
     )
