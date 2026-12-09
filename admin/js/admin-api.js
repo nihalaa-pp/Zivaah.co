@@ -280,8 +280,18 @@
     checkEphemeralStorageWarning();
   }
 
+  let lastWakePing = 0;
+
+  function keepServerAwake() {
+    const now = Date.now();
+    if (now - lastWakePing < 180000) return;
+    lastWakePing = now;
+    fetch(`${API_BASE}/health/`, { mode: "cors" }).catch(() => {});
+  }
+
   function checkEphemeralStorageWarning() {
     if (sessionStorage.getItem("zivaah_hide_storage_warn") === "1") return;
+    lastWakePing = Date.now();
     fetch(`${API_BASE}/health/`, { mode: "cors" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -289,12 +299,11 @@
         const box = document.getElementById("manage-storage-warning");
         if (!box) return;
         box.innerHTML = `
-          <div class="m-alert m-alert-error" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:#fff4e5;border:1px solid #d97706;color:#78350f;">
+          <div class="m-alert m-alert-info" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:#fff4e5;border:1px solid #d97706;color:#78350f;">
             <div>
-              <strong>Temporary Database Active on Render Free:</strong>
-              Your server is currently using SQLite without <code>DATABASE_URL</code> (PostgreSQL).
-              Edited dresses and uploaded photos will reset back to starter items whenever Render sleeps (~15 mins) or redeploys.
-              Add a free PostgreSQL <code>DATABASE_URL</code> in Render Environment Variables to keep all changes permanently.
+              <strong>Notice — Temporary SQLite Database on Render Free:</strong>
+              You can test adding/editing dresses right now, <strong>but</strong> without <code>DATABASE_URL</code> (PostgreSQL) in Render Environment Variables,
+              Render resets edited products and uploaded photos back to starter items after ~15 mins idle sleep or deploy.
             </div>
             <button type="button" id="m-dismiss-storage-warn" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:#78350f;line-height:1;" aria-label="Dismiss">&times;</button>
           </div>
@@ -321,6 +330,7 @@
     formatINR,
     invoiceUrl,
     showAlert,
+    keepServerAwake,
     renderShell,
   };
 })();

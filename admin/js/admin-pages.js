@@ -360,6 +360,8 @@
 
     const submitBtn = document.getElementById('df-submit-btn');
     const statusEl = document.getElementById('df-form-status');
+    form.addEventListener('focusin', () => A().keepServerAwake());
+    form.addEventListener('change', () => A().keepServerAwake());
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       submitMultipartForm({
@@ -439,6 +441,8 @@
 
     const submitBtn = document.getElementById('rf-submit-btn');
     const statusEl = document.getElementById('rf-form-status');
+    form.addEventListener('focusin', () => A().keepServerAwake());
+    form.addEventListener('change', () => A().keepServerAwake());
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       submitMultipartForm({
