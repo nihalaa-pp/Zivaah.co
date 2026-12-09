@@ -3,6 +3,7 @@ import json
 import re
 
 from django.contrib.auth import authenticate, get_user_model
+from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.db.models import Avg, F, Q
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404
@@ -40,6 +41,17 @@ def abs_url(request, field_or_url):
     return request.build_absolute_uri(url)
 
 
+_TOKEN_SIGNER = TimestampSigner(salt='zivaah-auth')
+_SIGNED_TOKEN_PREFIX = 'ztok.'
+_TOKEN_MAX_AGE_SECONDS = 30 * 24 * 3600
+
+
+def issue_auth_token(user):
+    """Issue an HMAC-signed token so sessions survive ephemeral DB resets."""
+    payload = f'{user.id}:{user.username}:{1 if user.is_staff else 0}'
+    return _SIGNED_TOKEN_PREFIX + _TOKEN_SIGNER.sign(payload)
+
+
 def get_token_user(request):
     auth = request.headers.get('Authorization', '')
     token_key = ''
@@ -49,6 +61,20 @@ def get_token_user(request):
         token_key = request.GET.get('token', '').strip()
     if not token_key:
         return None
+    if token_key.startswith(_SIGNED_TOKEN_PREFIX):
+        try:
+            raw = _TOKEN_SIGNER.unsign(
+                token_key[len(_SIGNED_TOKEN_PREFIX):],
+                max_age=_TOKEN_MAX_AGE_SECONDS,
+            )
+            uid_str, username, staff_flag = raw.split(':', 2)
+            uid = int(uid_str)
+        except (BadSignature, SignatureExpired, ValueError):
+            return None
+        user = get_user_model().objects.filter(id=uid, username=username, is_active=True).first()
+        if not user or (staff_flag == '1' and not user.is_staff):
+            return None
+        return user
     tok = AuthToken.objects.select_related('user').filter(key=token_key).first()
     return tok.user if tok and tok.user.is_active else None
 
@@ -875,14 +901,14 @@ def auth_login_api(request):
     if user is None:
         return JsonResponse({'ok': False, 'message': 'Invalid email/username or password.'}, status=401)
 
-    token = AuthToken.objects.create(user=user)
+    token_key = issue_auth_token(user)
     merged_cart = _merge_guest_state_to_user(sk, user)
     offer_dispatched = dispatch_login_welcome_offers(
         user, resolve_store_url(request), trigger='LOGIN'
     )
     return JsonResponse({
         'ok': True,
-        'token': token.key,
+        'token': token_key,
         'bag': serialize_cart(request, merged_cart),
         'offer_dispatched': offer_dispatched,
         'user': {
@@ -930,7 +956,7 @@ def auth_register_api(request):
         else bool(raw_opt)
     )
     CustomerProfile.objects.create(user=user, phone=phone, offers_opt_in=offers_opt_in)
-    token = AuthToken.objects.create(user=user)
+    token_key = issue_auth_token(user)
     sk = get_session_key(request)
     merged_cart = _merge_guest_state_to_user(sk, user)
     offer_dispatched = dispatch_login_welcome_offers(
@@ -939,7 +965,7 @@ def auth_register_api(request):
 
     return JsonResponse({
         'ok': True,
-        'token': token.key,
+        'token': token_key,
         'bag': serialize_cart(request, merged_cart),
         'offer_dispatched': offer_dispatched,
         'user': {
@@ -957,7 +983,9 @@ def auth_register_api(request):
 def auth_logout_api(request):
     auth = request.headers.get('Authorization', '')
     if auth.startswith('Bearer '):
-        AuthToken.objects.filter(key=auth[7:].strip()).delete()
+        token_key = auth[7:].strip()
+        if not token_key.startswith(_SIGNED_TOKEN_PREFIX):
+            AuthToken.objects.filter(key=token_key).delete()
     return JsonResponse({'ok': True})
 
 

@@ -31,6 +31,91 @@
     else localStorage.removeItem("zivaah_admin_user");
   }
 
+  let reauthPromise = null;
+
+  function promptInlineReauth() {
+    if (reauthPromise) return reauthPromise;
+    reauthPromise = new Promise((resolve, reject) => {
+      document.getElementById("zivaah-reauth-modal")?.remove();
+      const currentUser = getUser()?.username || "";
+      const overlay = document.createElement("div");
+      overlay.id = "zivaah-reauth-modal";
+      overlay.style.cssText =
+        "position:fixed;inset:0;z-index:9999;background:rgba(24,8,13,0.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;";
+      overlay.innerHTML = `
+        <div style="background:#fffdf9;border:1px solid rgba(198,160,82,0.45);border-radius:16px;max-width:420px;width:100%;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,0.35);">
+          <span class="eyebrow-burgundy" style="display:block;margin-bottom:6px;">SESSION REFRESH NEEDED</span>
+          <h2 style="margin:0 0 8px;font-family:'Cormorant Garamond',serif;font-size:1.7rem;color:#3d0c18;">Re-Verify Admin Sign In</h2>
+          <p style="margin:0 0 16px;font-size:0.9rem;line-height:1.5;color:#5a464b;">
+            Your server session reset. Sign in below to keep your unsaved form edits and photos and continue saving automatically.
+          </p>
+          <div id="reauth-error" class="m-alert m-alert-error" style="display:none;margin-bottom:12px;"></div>
+          <form id="reauth-form">
+            <div class="m-field" style="margin-bottom:12px;">
+              <label>Username</label>
+              <input type="text" id="reauth-username" required value="${escapeHtml(currentUser)}" placeholder="admin" />
+            </div>
+            <div class="m-field" style="margin-bottom:18px;">
+              <label>Password</label>
+              <input type="password" id="reauth-password" required autofocus placeholder="Enter admin password" />
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="submit" id="reauth-submit" class="btn-burgundy-pill" style="flex:1;">Sign In &amp; Continue</button>
+              <button type="button" id="reauth-cancel" class="btn-outline-velvet">Login Page</button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      const form = document.getElementById("reauth-form");
+      const errBox = document.getElementById("reauth-error");
+      const submitBtn = document.getElementById("reauth-submit");
+      const pwInput = document.getElementById("reauth-password");
+      setTimeout(() => pwInput?.focus(), 30);
+
+      document.getElementById("reauth-cancel")?.addEventListener("click", () => {
+        overlay.remove();
+        reauthPromise = null;
+        setToken("");
+        setUser(null);
+        window.location.href = "login.html";
+        reject(new Error("Session expired"));
+      });
+
+      form?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errBox.style.display = "none";
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Verifying...";
+        try {
+          const username = document.getElementById("reauth-username").value.trim();
+          const password = pwInput.value;
+          const res = await fetch(`${API_BASE}/api/manage/login/`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok || !data.token) {
+            throw new Error(data.message || "Invalid admin credentials.");
+          }
+          setToken(data.token);
+          setUser(data.user || null);
+          overlay.remove();
+          reauthPromise = null;
+          resolve(true);
+        } catch (err) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Sign In & Continue";
+          errBox.textContent = err.message || "Could not verify login.";
+          errBox.style.display = "block";
+        }
+      });
+    });
+    return reauthPromise;
+  }
+
   async function adminFetch(path, options = {}) {
     const headers = new Headers(options.headers || {});
     const tok = getToken();
@@ -55,6 +140,12 @@
       ? await res.json()
       : await res.text();
     if (res.status === 401 && !path.includes("/login/")) {
+      if (!options._reauthRetried && document.body?.dataset?.page !== "login") {
+        options.onReauthStart?.();
+        await promptInlineReauth();
+        options.onReauthSuccess?.();
+        return adminFetch(path, { ...options, _reauthRetried: true });
+      }
       setToken("");
       setUser(null);
       window.location.href = "login.html";

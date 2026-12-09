@@ -2,12 +2,13 @@ import io
 import json
 import tempfile
 
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from PIL import Image
 
-from .models import Cart, Category, Dress, DressReel, OfferNotificationLog, Order, WishlistItem
+from .models import AuthToken, Cart, Category, Dress, DressReel, OfferNotificationLog, Order, WishlistItem
 from .notifications import normalize_whatsapp_number
 
 
@@ -402,3 +403,77 @@ class ZivaahDecoupledBackendTests(TestCase):
             OfferNotificationLog.objects.filter(trigger='CAMPAIGN', promo_code='WORKWEAR20').count(),
             2,
         )
+
+    def test_stateless_signed_tokens_survive_db_token_reset_and_reject_invalid(self):
+        admin_res = self.client.post(
+            '/api/manage/login/',
+            data=json.dumps({'username': 'admin', 'password': 'Zivaah@2026'}),
+            content_type='application/json',
+        )
+        self.assertEqual(admin_res.status_code, 200)
+        admin_token = admin_res.json()['token']
+        self.assertTrue(admin_token.startswith('ztok.'))
+
+        reg_res = self.client.post(
+            '/api/auth/register/',
+            data=json.dumps({
+                'full_name': 'Diya Menon',
+                'email': 'diya@example.com',
+                'phone': '9847011122',
+                'password': 'password123',
+                'confirm_password': 'password123',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(reg_res.status_code, 200)
+        cust_token = reg_res.json()['token']
+        self.assertTrue(cust_token.startswith('ztok.'))
+
+        # Simulate container/SQLite reset losing all DB AuthToken rows
+        AuthToken.objects.all().delete()
+
+        # Admin dress update & customer endpoint both succeed with signed tokens
+        dress = Dress.objects.first()
+        edit_res = self.client.post(
+            f'/api/manage/dresses/{dress.id}/',
+            {
+                'name': dress.name,
+                'category': dress.category_id,
+                'price': str(dress.price),
+                'mrp': str(dress.mrp),
+                'is_active': 'on',
+            },
+            HTTP_AUTHORIZATION=f'Bearer {admin_token}',
+        )
+        self.assertEqual(edit_res.status_code, 200)
+
+        orders_res = self.client.get('/api/account/orders/', HTTP_AUTHORIZATION=f'Bearer {cust_token}')
+        self.assertEqual(orders_res.status_code, 200)
+
+        # Tampered token rejected
+        bad_res = self.client.get(
+            '/api/manage/dresses/',
+            HTTP_AUTHORIZATION=f'Bearer {admin_token[:-4]}XXXX',
+        )
+        self.assertEqual(bad_res.status_code, 401)
+
+        # Demoting admin rejects signed admin token
+        User = get_user_model()
+        admin_user = User.objects.get(username='admin')
+        admin_user.is_staff = False
+        admin_user.save(update_fields=['is_staff'])
+        demoted_res = self.client.get(
+            '/api/manage/dresses/',
+            HTTP_AUTHORIZATION=f'Bearer {admin_token}',
+        )
+        self.assertEqual(demoted_res.status_code, 401)
+        admin_user.is_staff = True
+        admin_user.save(update_fields=['is_staff'])
+
+        # Legacy DB AuthToken compatibility still works
+        legacy_tok = AuthToken.objects.create(user=admin_user)
+        legacy_res = self.client.get(
+            '/api/manage/dresses/',
+            HTTP_AUTHORIZATION=f'Bearer {legacy_tok.key}',
+        )
+        self.assertEqual(legacy_res.status_code, 200)

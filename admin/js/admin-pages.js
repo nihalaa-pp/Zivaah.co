@@ -95,7 +95,17 @@
         }
       }
 
-      const res = await A().adminFetch(url, { method: 'POST', body: fd });
+      const res = await A().adminFetch(url, {
+        method: 'POST',
+        body: fd,
+        onReauthStart: () => {
+          clearTimeout(slowTimer);
+          setFormStatus(statusEl, 'Session expired — sign in inside the popup to save your edits without losing data.', 'info');
+        },
+        onReauthSuccess: () => {
+          setFormStatus(statusEl, 'Signed in! Saving changes to Zivaah server...', 'info');
+        },
+      });
       clearTimeout(slowTimer);
       setFormStatus(statusEl, res.message, 'success');
       A().showAlert(res.message, 'success');

@@ -13,8 +13,10 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .api_views import (
+    _SIGNED_TOKEN_PREFIX,
     abs_url,
     get_token_user,
+    issue_auth_token,
     parse_body,
     serialize_banner,
     serialize_category,
@@ -89,10 +91,10 @@ def manage_login_api(request):
             status=401,
         )
 
-    token = AuthToken.objects.create(user=user)
+    token_key = issue_auth_token(user)
     return JsonResponse({
         'ok': True,
-        'token': token.key,
+        'token': token_key,
         'user': {
             'id': user.id,
             'username': user.username,
@@ -107,7 +109,9 @@ def manage_login_api(request):
 def manage_logout_api(request):
     auth = request.headers.get('Authorization', '')
     if auth.startswith('Bearer '):
-        AuthToken.objects.filter(key=auth[7:].strip()).delete()
+        token_key = auth[7:].strip()
+        if not token_key.startswith(_SIGNED_TOKEN_PREFIX):
+            AuthToken.objects.filter(key=token_key).delete()
     return JsonResponse({'ok': True})
 
 
