@@ -1,6 +1,9 @@
 import io
 import json
+import os
+from pathlib import Path
 import tempfile
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -8,7 +11,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from PIL import Image
 
-from .models import AuthToken, Cart, Category, Dress, DressReel, OfferNotificationLog, Order, WishlistItem
+from .models import AuthToken, Cart, Category, Dress, DressReel, OfferNotificationLog, Order, StoredMediaFile, WishlistItem
 from .notifications import normalize_whatsapp_number
 
 
@@ -477,3 +480,63 @@ class ZivaahDecoupledBackendTests(TestCase):
             HTTP_AUTHORIZATION=f'Bearer {legacy_tok.key}',
         )
         self.assertEqual(legacy_res.status_code, 200)
+
+    def test_persistent_media_survives_disk_wipe_and_health_reports_ephemeral_warning(self):
+        admin_res = self.client.post(
+            '/api/manage/login/',
+            data=json.dumps({'username': 'admin', 'password': 'Zivaah@2026'}),
+            content_type='application/json',
+        )
+        admin_token = admin_res.json()['token']
+        dress = Dress.objects.first()
+
+        img_file = _make_test_image('custom-silk.jpg')
+        expected_bytes = img_file.read()
+        img_file.seek(0)
+
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                edit_res = self.client.post(
+                    f'/api/manage/dresses/{dress.id}/',
+                    {
+                        'name': 'Custom Persisted Silk Dress',
+                        'category': dress.category_id,
+                        'price': '2590',
+                        'mrp': '3290',
+                        'is_active': 'on',
+                        'primary_image': img_file,
+                    },
+                    HTTP_AUTHORIZATION=f'Bearer {admin_token}',
+                )
+                self.assertEqual(edit_res.status_code, 200)
+                dress.refresh_from_db()
+                rel_name = dress.primary_image.name
+                stored = StoredMediaFile.objects.filter(name=rel_name).first()
+                self.assertIsNotNone(stored)
+                self.assertEqual(bytes(stored.data), expected_bytes)
+
+                # Simulate Render container disk wipe removing all files inside MEDIA_ROOT
+                disk_file = Path(tmp_media) / rel_name
+                self.assertTrue(disk_file.exists())
+                disk_file.unlink()
+                self.assertFalse(disk_file.exists())
+
+                # Media endpoint still serves exact bytes from DB & re-hydrates local cache
+                media_res = self.client.get(f'/media/{rel_name}')
+                self.assertEqual(media_res.status_code, 200)
+                served_bytes = b''.join(media_res.streaming_content) if getattr(media_res, 'streaming', False) else media_res.content
+                self.assertEqual(served_bytes, expected_bytes)
+                self.assertTrue(disk_file.exists())
+
+                # Path traversal attempts blocked with 404
+                self.assertEqual(self.client.get('/media/../../settings.py').status_code, 404)
+
+        # Health endpoint warns when RENDER env var is set with SQLite
+        local_health = self.client.get('/health/').json()
+        self.assertEqual(local_health['storage_status']['database_mode'], 'sqlite')
+        self.assertFalse(local_health['storage_status']['ephemeral_warning'])
+
+        with patch.dict(os.environ, {'RENDER': 'true'}, clear=False):
+            render_health = self.client.get('/health/').json()
+            self.assertTrue(render_health['storage_status']['ephemeral_warning'])
+            self.assertFalse(render_health['storage_status']['persistent'])

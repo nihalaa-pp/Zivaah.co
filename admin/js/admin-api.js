@@ -239,6 +239,7 @@
               <a href="dress-form.html" class="btn-gold-shimmer m-btn-sm">+ Add Dress</a>
             </div>
           </header>
+          <div class="manage-alerts" id="manage-storage-warning"></div>
           <div class="manage-alerts" id="manage-alerts"></div>
           <div class="manage-content" id="manage-content">${contentHtml}</div>
         </div>
@@ -275,6 +276,37 @@
         setUser(null);
         window.location.href = "login.html";
       });
+
+    checkEphemeralStorageWarning();
+  }
+
+  function checkEphemeralStorageWarning() {
+    if (sessionStorage.getItem("zivaah_hide_storage_warn") === "1") return;
+    fetch(`${API_BASE}/health/`, { mode: "cors" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data?.storage_status?.ephemeral_warning) return;
+        const box = document.getElementById("manage-storage-warning");
+        if (!box) return;
+        box.innerHTML = `
+          <div class="m-alert m-alert-error" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:#fff4e5;border:1px solid #d97706;color:#78350f;">
+            <div>
+              <strong>Temporary Database Active on Render Free:</strong>
+              Your server is currently using SQLite without <code>DATABASE_URL</code> (PostgreSQL).
+              Edited dresses and uploaded photos will reset back to starter items whenever Render sleeps (~15 mins) or redeploys.
+              Add a free PostgreSQL <code>DATABASE_URL</code> in Render Environment Variables to keep all changes permanently.
+            </div>
+            <button type="button" id="m-dismiss-storage-warn" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:#78350f;line-height:1;" aria-label="Dismiss">&times;</button>
+          </div>
+        `;
+        document
+          .getElementById("m-dismiss-storage-warn")
+          ?.addEventListener("click", () => {
+            sessionStorage.setItem("zivaah_hide_storage_warn", "1");
+            box.innerHTML = "";
+          });
+      })
+      .catch(() => {});
   }
 
   window.ZivaahAdmin = {

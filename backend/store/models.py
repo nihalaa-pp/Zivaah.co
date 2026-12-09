@@ -494,3 +494,19 @@ class AuthToken(models.Model):
 
     def __str__(self):
         return f'{self.user.username} ({self.key[:8]}...)'
+
+
+class StoredMediaFile(models.Model):
+    """Stores uploaded product/banner media bytes in DB so uploads survive ephemeral container resets."""
+
+    name = models.CharField(max_length=255, unique=True)
+    content_type = models.CharField(max_length=120, default='application/octet-stream')
+    data = models.BinaryField()
+    size = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return f'{self.name} ({self.size} bytes)'
